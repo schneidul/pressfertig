@@ -1,0 +1,70 @@
+name: Bauen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    name: Testen, Mac-App und DMG
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: DDP-Kern prüfen
+        run: node test/test.js
+      - name: Kompilieren (Apple-Chip + Intel)
+        run: |
+          mkdir -p build
+          swiftc -O -target arm64-apple-macos12  -o build/arm64 mac/Sources/*.swift
+          swiftc -O -target x86_64-apple-macos12 -o build/x86   mac/Sources/*.swift
+      - name: App-Paket zusammenbauen
+        run: |
+          APP="build/Pressfertig.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          lipo -create -output "$APP/Contents/MacOS/Pressfertig" build/arm64 build/x86
+          cp -R web "$APP/Contents/Resources/web"
+          cp LIZENZEN.txt mac/AppIcon.icns "$APP/Contents/Resources/"
+          cp mac/Info.plist "$APP/Contents/Info.plist"
+          plutil -replace CFBundleShortVersionString -string "1.0.${GITHUB_RUN_NUMBER}" "$APP/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER}" "$APP/Contents/Info.plist"
+          codesign --force --sign - "$APP"
+          codesign --verify --strict --verbose "$APP"
+      - name: Selbsttest in der fertigen App
+        run: |
+          mkdir -p selbsttest
+          build/Pressfertig.app/Contents/MacOS/Pressfertig --selbsttest "$PWD/selbsttest" & P=$!
+          for i in $(seq 1 90); do [ -f selbsttest/ergebnis.txt ] && break; kill -0 $P 2>/dev/null || break; sleep 1; done
+          kill $P 2>/dev/null || true
+          cat selbsttest/ergebnis.txt
+          grep -q "ALLES OK" selbsttest/ergebnis.txt
+          cd "selbsttest/Stadtlichter DDP" && tr -d '\r' < CHECKSUM.MD5 | sed 's/ \*/  /' > /tmp/soll && md5 -r * | grep -v CHECKSUM | sed 's/ /  /' | sort > /tmp/ist && sort /tmp/soll | diff - /tmp/ist
+      - name: DMG und ZIP erstellen
+        run: |
+          mkdir -p dmgroot
+          cp -R build/Pressfertig.app dmgroot/
+          ln -s /Applications dmgroot/Programme
+          hdiutil create -volname Pressfertig -srcfolder dmgroot -ov -format UDZO Pressfertig.dmg
+          ditto -c -k --keepParent build/Pressfertig.app Pressfertig-Mac.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selbsttest
+          path: |
+            selbsttest/*.png
+            selbsttest/ergebnis.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: |
+            Pressfertig.dmg
+            Pressfertig-Mac.zip
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${GITHUB_RUN_NUMBER}" --title "Pressfertig 1.0.${GITHUB_RUN_NUMBER}" \
+            --notes "Mac (Apple-Chip und Intel, ab macOS 12): Pressfertig.dmg oder Pressfertig-Mac.zip" Pressfertig.dmg Pressfertig-Mac.zip
