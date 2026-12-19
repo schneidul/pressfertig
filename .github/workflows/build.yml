@@ -47,6 +47,7 @@ jobs:
           mkdir -p dmgroot
           cp -R build/Pressfertig.app dmgroot/
           ln -s /Applications dmgroot/Programme
+          cp Anleitung.txt dmgroot/
           hdiutil create -volname Pressfertig -srcfolder dmgroot -ov -format UDZO Pressfertig.dmg
           ditto -c -k --keepParent build/Pressfertig.app Pressfertig-Mac.zip
       - uses: actions/upload-artifact@v4

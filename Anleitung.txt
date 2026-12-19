@@ -1,0 +1,32 @@
+PRESSFERTIG: DDP fürs CD-Presswerk
+Kurzanleitung
+
+INSTALLIEREN
+1. Pressfertig in den Ordner "Programme" ziehen.
+2. Pressfertig öffnen. Der Mac meldet, dass er den Entwickler nicht
+   kennt. Auf "Fertig" klicken.
+3. Systemeinstellungen > Datenschutz & Sicherheit öffnen, nach unten
+   gehen und bei Pressfertig auf "Dennoch öffnen" klicken.
+   Das ist nur beim ersten Mal nötig.
+
+DDP IN MP3 ODER WAV UMWANDELN
+1. Oben "DDP öffnen" wählen und den ganzen DDP-Ordner ins Fenster
+   ziehen. Ist das DDP eine ZIP-Datei, vorher doppelklicken.
+2. Unten auf "In WAV oder MP3 umwandeln" klicken.
+3. Format, Titel und Qualität wählen, dann den Zielordner.
+
+DDP ERSTELLEN
+1. Oben "DDP erstellen" wählen und die fertigen Titel als WAV oder
+   AIFF ins Fenster ziehen, eine Datei pro Titel.
+2. Albumtitel, Interpret, EAN und ISRC eintragen. Den ISRC nur bei
+   Titel 1 eingeben, dann "ISRC ab Titel 1 hochzählen" klicken.
+3. Pausen prüfen. 0 heißt: nahtloser Übergang.
+4. "DDP erstellen" klicken. Das DDP wird danach automatisch geprüft.
+
+METADATEN ÄNDERN
+DDP öffnen, Angaben in der Liste ändern, dann "Als neues DDP
+speichern". Der Ton und das alte DDP bleiben unverändert.
+
+WICHTIG
+Das erste DDP vor einer echten Pressung zusätzlich vom Presswerk oder
+mit einem zweiten Programm prüfen lassen.
