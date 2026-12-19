@@ -14,6 +14,9 @@ Die App ist nicht bei Apple registriert. Beim ersten Öffnen: *Systemeinstellung
 - **In WAV oder MP3 umwandeln**, mit Tags und Coverbild (MP3)
 - **Metadaten**: ISRC (auch fortlaufend), EAN/UPC, CD-Text, Kopierschutz-Kennzeichen, Master-ID. Auch in vorhandenen DDPs änderbar; der Ton bleibt dabei bitgenau gleich.
 
+## Zusatzprogramm: Nur MP3
+Macht aus Dateien, Ordnern und DDPs MP3s mit 320 kbit/s: WAV, AIFF, FLAC, M4A/AAC, ALAC, CAF, AC3, Ogg, Opus, Ton aus MP4/MOV. Vorhandene MP3s werden ohne Neukodierung übernommen. Liegt als `Nur-MP3.dmg` im selben Release.
+
 ## Grenzen
 - Vor der ersten echten Pressung das DDP zusätzlich mit einem zweiten Programm oder vom Presswerk prüfen lassen.
 - Nur Audio-CDs, keine Daten- oder Mixed-Mode-CDs. CD-Text in westeuropäischen Zeichen (ISO 8859-1).

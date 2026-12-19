@@ -233,6 +233,7 @@ function readID3(b, m) {
   const map = { TIT2: 'title', TPE1: 'performer', TALB: 'album', TCOM: 'composer', TEXT: 'songwriter', TSRC: 'isrc' };
   while (i + 10 <= end && b[i]) {
     const id = latin(b.subarray(i, i + 4)), n = b[3] === 4 ? syn(i + 4) : new DataView(b.buffer, b.byteOffset).getUint32(i + 4);
+    if (id === 'APIC' && n > 20 && !m.cover) { const d = b.subarray(i + 10, i + 10 + n); for (let k = 0; k < Math.min(400, d.length - 3); k++) if ((d[k] === 255 && d[k + 1] === 216 && d[k + 2] === 255) || (d[k] === 137 && d[k + 1] === 80 && d[k + 2] === 78)) { m.cover = d.slice(k); break; } }
     if (map[id] && n > 1) {
       const d = b.subarray(i + 11, i + 10 + n);
       let s = [latin, x => new TextDecoder(x[0] === 254 ? 'utf-16be' : 'utf-16le').decode(x), x => new TextDecoder('utf-16be').decode(x), x => new TextDecoder().decode(x)][b[i + 10] & 3](d);
@@ -248,7 +249,7 @@ function readID3(b, m) {
 class Source {
   constructor(host, a) {
     this.host = host; this.a = a; this.pos = 0; this.out = 0; this.over = 0; this.seed = 0x1234567 ^ a.frames;
-    if (a.rate !== 44100) this.initResampler();
+    this.target = 44100; if (a.rate !== 44100) this.initResampler();
   }
   async frames(n) { // -> [L,R] Float32, n Quell-Samples
     const a = this.a; n = Math.min(n, a.srcFrames - this.pos); if (n <= 0) return [new Float32Array(0), new Float32Array(0)];
@@ -268,9 +269,9 @@ class Source {
     return [L, R];
   }
   initResampler() {
-    const gcd = (x, y) => y ? gcd(y, x % y) : x, sr = this.a.rate, g = gcd(44100, sr);
-    this.L = 44100 / g; this.M = sr / g;
-    const low = Math.min(44100, sr), T = this.T = 2 * Math.ceil(66 * sr / low), fc = 0.4762 * low / sr; // Grenze bei 21 kHz
+    const gcd = (x, y) => y ? gcd(y, x % y) : x, sr = this.a.rate, to = this.target, g = gcd(to, sr);
+    this.L = to / g; this.M = sr / g;
+    const low = Math.min(to, sr), T = this.T = 2 * Math.ceil(66 * sr / low), fc = 0.4762 * low / sr; // Grenze bei 21 kHz
     const bes = x => { let s = 1, t = 1; for (let k = 1; k < 40; k++) { t *= (x / (2 * k)) ** 2; s += t; } return s; }, beta = 10, i0 = bes(beta);
     this.h = new Float32Array(this.L * T);
     for (let p = 0; p < this.L; p++) {
@@ -313,6 +314,23 @@ class Source {
       o[i * 2 + c] = v;
     }
     this.seed = s; this.out += n; return new Uint8Array(o.buffer);
+  }
+}
+
+/* Wie Source, aber für einen laufenden Strom (read() -> [L,R] oder null) und mit freier Zielrate. Liefert Float. */
+class Stream extends Source {
+  constructor(read, rate, target) { super(null, { rate: 44100, frames: 0 }); this.read = read; this.a = { rate }; this.target = target; this.q = []; this.have = 0; this.total = 0; this.ended = false; if (rate !== target) this.initResampler(); }
+  async fill(n) { while (this.have < n && !this.ended) { const b = await this.read(); if (!b || !b[0].length) this.ended = true; else { this.q.push(b); this.have += b[0].length; this.total += b[0].length; } } }
+  async frames(n) {
+    await this.fill(n); n = Math.min(n, this.have); const L = new Float32Array(n), R = new Float32Array(n); let i = 0;
+    while (i < n) { const b = this.q[0], t = Math.min(n - i, b[0].length); L.set(b[0].subarray(0, t), i); R.set(b[1].subarray(0, t), i); i += t; if (t === b[0].length) this.q.shift(); else this.q[0] = [b[0].subarray(t), b[1].subarray(t)]; }
+    this.have -= n; return [L, R];
+  }
+  async nextFloat(n) {
+    if (this.a.rate === this.target) return this.frames(n);
+    await this.fill(Math.ceil(n * this.a.rate / this.target) + this.T * 2);
+    if (this.ended) n = Math.min(n, Math.ceil(this.total * this.target / this.a.rate) - this.out);
+    if (n <= 0) return [new Float32Array(0), new Float32Array(0)]; const r = await this.resampled(n); this.out += n; return r;
   }
 }
 
@@ -576,5 +594,5 @@ function sheet(disc, ddp) {
   L.push('AA            ' + msf(disc.leadOut) + '  Ende'); if (ddp && ddp.imageMD5) L.push('', 'MD5 der Audiodatei: ' + ddp.imageMD5); L.push('', 'Erstellt mit Pressfertig'); return L.join('\r\n') + '\r\n';
 }
 
-return { MD5, md5, cleanISRC, validISRC, showISRC, nextISRC, cleanEAN, validEAN, eanDigit, toLatin, encodeCDText, decodeCDText, buildPQ, buildDDPID, buildDDPMS, probe, Source, layout, validate, createDDP, resaveDDP, openDDP, checkDDP, waveform, readSectors, exportTracks, trackEnd, sheet, msf, clock, safeName, join, FIELDS, GENRES, SEC, latin, ascii };
+return { id3, readID3, readInfo, Stream, Writer, tagsFor, newFolder, report, guard, tick, MD5, md5, cleanISRC, validISRC, showISRC, nextISRC, cleanEAN, validEAN, eanDigit, toLatin, encodeCDText, decodeCDText, buildPQ, buildDDPID, buildDDPMS, probe, Source, layout, validate, createDDP, resaveDDP, openDDP, checkDDP, waveform, readSectors, exportTracks, trackEnd, sheet, msf, clock, safeName, join, FIELDS, GENRES, SEC, latin, ascii };
 });

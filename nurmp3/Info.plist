@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Nur MP3</string>
+<key>CFBundleDisplayName</key><string>Nur MP3</string>
+<key>CFBundleIdentifier</key><string>de.pressfertig.nurmp3</string>
+<key>CFBundleExecutable</key><string>NurMP3</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleDevelopmentRegion</key><string>de</string>
+<key>LSMinimumSystemVersion</key><string>12.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSHumanReadableCopyright</key><string>Nur MP3 – alles in MP3. MP3 mit LAME (LGPL).</string>
+<key>CFBundleDocumentTypes</key>
+<array>
+  <dict><key>CFBundleTypeName</key><string>Ordner</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>None</string><key>LSItemContentTypes</key><array><string>public.folder</string></array></dict>
+  <dict><key>CFBundleTypeName</key><string>Audiodatei</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>None</string><key>LSItemContentTypes</key><array><string>public.audio</string><string>public.movie</string></array></dict>
+</array>
+</dict></plist>

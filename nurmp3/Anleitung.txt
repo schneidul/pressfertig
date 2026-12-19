@@ -1,0 +1,26 @@
+NUR MP3: alles in MP3, beste Qualität
+Kurzanleitung
+
+INSTALLIEREN
+1. Nur MP3 in den Ordner "Programme" ziehen.
+2. Nur MP3 öffnen. Der Mac meldet, dass er den Entwickler nicht
+   kennt. Auf "Fertig" klicken.
+3. Systemeinstellungen > Datenschutz & Sicherheit öffnen, nach unten
+   gehen und bei Nur MP3 auf "Dennoch öffnen" klicken.
+   Das ist nur beim ersten Mal nötig.
+
+UMWANDELN
+1. Dateien, ganze Ordner oder DDP-Ordner ins Fenster ziehen, auch
+   viele auf einmal. DDPs werden automatisch in Titel zerlegt.
+2. Titel und Interpret bei Bedarf direkt in der Liste ändern. An der
+   Nummer ziehen ändert die Reihenfolge.
+3. "In MP3 umwandeln" klicken und den Zielordner wählen.
+
+GUT ZU WISSEN
+- Immer 320 kbit/s, die höchste Qualität für MP3.
+- Vorhandene MP3s werden ohne Qualitätsverlust kopiert, nur Name,
+  Nummer und Angaben werden neu geschrieben.
+- Geht: WAV, AIFF, FLAC, M4A/AAC, ALAC, MP3, CAF, AC3, Ogg, Opus,
+  Ton aus MP4- und MOV-Filmen, DDP.
+- Geht nicht: WMA, APE, WavPack, DSD, kopiergeschützte Dateien und
+  gezippte DDPs (ZIP vorher doppelklicken).

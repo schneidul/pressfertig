@@ -2,9 +2,11 @@ import Cocoa
 import WebKit
 import UniformTypeIdentifiers
 
-// Pressfertig – native Mac-Hülle.
+// Gemeinsame Mac-Hülle für Pressfertig und Nur MP3.
 // Oberfläche und DDP-Kern liegen in web/. Hier stecken Dateizugriff, Dialoge, Menüs und Ziehen aus dem Finder.
 
+let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Pressfertig"
+let onlyMP3 = appName == "Nur MP3"
 let burgundy = NSColor(srgbRed: 0x5E / 255.0, green: 0x1A / 255.0, blue: 0x2B / 255.0, alpha: 1)
 
 struct FileError: LocalizedError { let text: String; var errorDescription: String? { text } }
@@ -48,13 +50,14 @@ final class FileScheme: NSObject, WKURLSchemeHandler {
                 switch parts.path {
                 case "/read":
                     data = try readBytes(q["path"] ?? "", UInt64(q["off"] ?? "") ?? 0, Int(q["len"] ?? "") ?? 0)
+                case "/pcm": data = try Decoder.next(q["id"] ?? "")
                 case "/write":
                     if let b = body, b.count == Int(q["len"] ?? "") { try writeBytes(q["path"] ?? "", UInt64(q["off"] ?? "") ?? 0, b) } else { status = 422 }
                 default:
                     let name = url.lastPathComponent
                     guard let f = Bundle.main.resourceURL?.appendingPathComponent("web/" + name) else { throw FileError(text: "fehlt") }
                     data = try Data(contentsOf: f)
-                    mime = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "wasm": "application/wasm"][f.pathExtension] ?? mime
+                    mime = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8", "wasm": "application/wasm"][f.pathExtension] ?? mime
                 }
             } catch { status = 500; data = Data(error.localizedDescription.utf8) }
             let head = ["Content-Type": mime, "Content-Length": String(data.count), "Cache-Control": "no-store"]
@@ -114,15 +117,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1120, height: 780),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
-        window.title = "Pressfertig"
+        window.title = appName
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.backgroundColor = burgundy
         window.minSize = NSSize(width: 880, height: 560)
         window.contentView = web
         window.delegate = self
-        window.setFrameAutosaveName("PressfertigHauptfenster")
-        if !window.setFrameUsingName("PressfertigHauptfenster") { window.center() }
+        window.setFrameAutosaveName(appName + "Hauptfenster")
+        if !window.setFrameUsingName(appName + "Hauptfenster") { window.center() }
         window.makeKeyAndOrderFront(nil)
         web.load(URLRequest(url: URL(string: "pressfertig://app/index.html")!))
         NSApp.activate(ignoringOtherApps: true)
@@ -133,7 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     func windowShouldClose(_ w: NSWindow) -> Bool { if mayClose() { busy = false; return true }; return false }
     private func mayClose() -> Bool {
         if !busy { return true }
-        let a = NSAlert(); a.messageText = "Pressfertig arbeitet noch."
+        let a = NSAlert(); a.messageText = appName + " arbeitet noch."
         a.informativeText = "Wenn du jetzt beendest, bleibt ein unvollständiger Ordner zurück."
         a.addButton(withTitle: "Weiterarbeiten"); a.addButton(withTitle: "Trotzdem beenden")
         return a.runModal() == .alertSecondButtonReturn
@@ -158,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             reply(r, nil)
         case "busy":
             busy = o["on"] as? Bool ?? false
-            if busy, activity == nil { activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated], reason: "DDP wird bearbeitet") }
+            if busy, activity == nil { activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated], reason: "Musik wird bearbeitet") }
             if !busy, let x = activity { ProcessInfo.processInfo.endActivity(x); activity = nil }
             reply(nil, nil)
         case "pick": pick(o["kind"] as? String ?? "", o["message"] as? String, reply)
@@ -190,8 +193,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                     case "exists": value = fm.fileExists(atPath: path)
                     case "mkdir": try fm.createDirectory(atPath: path, withIntermediateDirectories: false)
                     case "remove":
-                        guard made.contains(path) else { throw FileError(text: "Dieser Ordner wurde nicht von Pressfertig angelegt.") }
+                        guard !path.contains("/../"), made.contains(where: { path == $0 || path.hasPrefix($0 + "/") }) else { throw FileError(text: "Das wurde nicht von diesem Programm angelegt.") }
                         try fm.removeItem(atPath: path)
+                    case "audio.info": value = try Decoder.info(path)
+                    case "audio.open": value = try Decoder.open(path)
+                    case "audio.close": Decoder.close(o["id"] as? String ?? "")
                     case "write64":
                         guard let d = Data(base64Encoded: o["data"] as? String ?? "") else { throw FileError(text: "Daten beschädigt") }
                         try writeBytes(path, UInt64((o["off"] as? NSNumber)?.int64Value ?? 0), d)
@@ -214,14 +220,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     private func pick(_ kind: String, _ message: String?, _ reply: @escaping (Any?, String?) -> Void) {
         let p = NSOpenPanel()
-        p.canChooseFiles = kind == "audio" || kind == "image"
-        p.canChooseDirectories = kind == "ddp" || kind == "target"
-        p.allowsMultipleSelection = kind == "audio"
+        p.canChooseFiles = ["audio", "image", "media"].contains(kind)
+        p.canChooseDirectories = kind == "media" || kind == "ddp" || kind == "target"
+        p.allowsMultipleSelection = kind == "audio" || kind == "media"
         p.canCreateDirectories = kind == "target"
         switch kind {
         case "audio":
             p.allowedContentTypes = [.wav, .aiff] + ["aifc", "bwf"].compactMap { UTType(filenameExtension: $0) }
             p.message = "Fertig gemasterte Titel wählen (WAV oder AIFF)"; p.prompt = "Hinzufügen"
+        case "media": p.message = "Musikdateien, Ordner oder DDPs wählen, auch mehrere"; p.prompt = "Hinzufügen"
         case "image": p.allowedContentTypes = [.jpeg, .png]; p.message = "Coverbild wählen"; p.prompt = "Wählen"
         case "ddp": p.message = "Den Ordner wählen, in dem DDPID und DDPMS liegen"; p.prompt = "Öffnen"
         default: p.message = message ?? "Zielordner wählen"; p.prompt = "Hier speichern"
@@ -248,15 +255,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private func buildMenu() {
         let main = NSMenu()
         func sub(_ title: String) -> NSMenu { let i = NSMenuItem(), m = NSMenu(title: title); i.submenu = m; main.addItem(i); return m }
-        let a = sub("Pressfertig")
-        a.addItem(withTitle: "Über Pressfertig", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let a = sub(appName)
+        a.addItem(withTitle: "Über \(appName)", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         a.addItem(.separator())
-        a.addItem(withTitle: "Pressfertig ausblenden", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        a.addItem(withTitle: "\(appName) ausblenden", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         a.addItem(.separator())
-        a.addItem(withTitle: "Pressfertig beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        a.addItem(withTitle: "\(appName) beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let f = sub("Ablage")
-        f.addItem(withTitle: "DDP öffnen …", action: #selector(openDDP(_:)), keyEquivalent: "o").target = self
-        f.addItem(withTitle: "Audiodateien hinzufügen …", action: #selector(addAudio(_:)), keyEquivalent: "i").target = self
+        if onlyMP3 {
+            f.addItem(withTitle: "Musik hinzufügen …", action: #selector(addAudio(_:)), keyEquivalent: "o").target = self
+        } else {
+            f.addItem(withTitle: "DDP öffnen …", action: #selector(openDDP(_:)), keyEquivalent: "o").target = self
+            f.addItem(withTitle: "Audiodateien hinzufügen …", action: #selector(addAudio(_:)), keyEquivalent: "i").target = self
+        }
         let e = sub("Bearbeiten")
         e.addItem(withTitle: "Widerrufen", action: Selector(("undo:")), keyEquivalent: "z")
         e.addItem(withTitle: "Wiederholen", action: Selector(("redo:")), keyEquivalent: "Z")

@@ -50,3 +50,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+4) ogg-opus-decoder und @wasm-audio-decoders/ogg-vorbis (https://github.com/eshaz/wasm-audio-decoders),
+   Copyright 2021-2026 Ethan Halsall, MIT-Lizenz (Wortlaut wie oben). In Nur MP3: opus.js, vorbis.js.
+   Enthalten: libopus und libvorbis, Copyright Xiph.Org Foundation, BSD-Lizenz.
