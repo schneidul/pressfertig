@@ -3,6 +3,7 @@ name: Bauen
 on:
   push:
     branches: [main]
+    paths-ignore: ['videokleiner/**', '.github/workflows/video.yml', 'tools/make_icon_video.py', 'README.md']
   workflow_dispatch:
 
 permissions:

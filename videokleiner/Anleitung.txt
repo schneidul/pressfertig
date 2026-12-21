@@ -1,0 +1,37 @@
+VIDEO KLEINER: kleinere Videos, Ton in bester Qualität
+Kurzanleitung
+
+INSTALLIEREN
+1. Video kleiner in den Ordner "Programme" ziehen.
+2. Video kleiner öffnen. Der Mac meldet, dass er den Entwickler nicht
+   kennt. Auf "Fertig" klicken.
+3. Systemeinstellungen > Datenschutz & Sicherheit öffnen, nach unten
+   gehen und bei Video kleiner auf "Dennoch öffnen" klicken.
+   Das ist nur beim ersten Mal nötig.
+
+KLEINER MACHEN
+1. Videos oder ganze Ordner ins Fenster ziehen, auch viele auf einmal.
+2. Größe wählen: "Wie bisher", 4K, Full HD, 720p oder 480p.
+   Kleinere Videos werden nie vergrößert.
+3. Bildqualität wählen: "Sehr gut", "Gut" oder "Klein".
+   Neben jedem Video steht, wie groß es ungefähr wird.
+4. "Kleiner machen" klicken.
+
+Das neue Video heißt wie das alte mit "klein" dahinter und liegt
+neben dem Original (oder im gewählten Ordner). Das Original bleibt
+immer erhalten.
+
+GUT ZU WISSEN
+- Das Bild wird mit HEVC (H.265) gerechnet, über den Videochip im Mac.
+  Das ist schnell und sieht bei halber bis zehntel Dateigröße fast
+  gleich aus.
+- Der Ton wird nicht verschlechtert: AAC- und AC3-Ton wird bitgenau
+  übernommen. Anderer Ton (z. B. unkomprimiert) wird AAC mit
+  320 kbit/s, der besten Stufe.
+- HDR-Videos vom iPhone bleiben HDR.
+- Aufnahmedatum und Ort bleiben erhalten.
+- Ist das Original schon sparsamer als das Ziel, wird das Bild nicht
+  neu gerechnet. Wird das Ergebnis nicht kleiner, bleibt nur das
+  Original.
+- Geht: MOV, MP4, M4V, 3GP (alles, was QuickTime abspielt).
+- Geht nicht: MKV, AVI, WebM, WMV.

@@ -1,0 +1,51 @@
+name: Video kleiner bauen
+
+on:
+  push:
+    branches: [main]
+    paths: ['videokleiner/**', '.github/workflows/video.yml', 'tools/make_icon_video.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    name: Video kleiner – App, Selbsttest, DMG
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilieren (Apple-Chip + Intel)
+        run: |
+          mkdir -p build
+          swiftc -O -parse-as-library -target arm64-apple-macos12  -o build/arm64 videokleiner/Sources/*.swift
+          swiftc -O -parse-as-library -target x86_64-apple-macos12 -o build/x86   videokleiner/Sources/*.swift
+      - name: App-Paket zusammenbauen
+        run: |
+          APP="build/Video kleiner.app"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          lipo -create -output "$APP/Contents/MacOS/VideoKleiner" build/arm64 build/x86
+          cp videokleiner/AppIcon.icns "$APP/Contents/Resources/"; cp videokleiner/Info.plist "$APP/Contents/Info.plist"
+          plutil -replace CFBundleShortVersionString -string "1.0.${GITHUB_RUN_NUMBER}" "$APP/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER}" "$APP/Contents/Info.plist"
+          codesign --force --sign - "$APP"; codesign --verify --strict --verbose "$APP"
+      - name: Selbsttest in der fertigen App
+        run: |
+          mkdir -p t
+          "build/Video kleiner.app/Contents/MacOS/VideoKleiner" --selbsttest "$PWD/t" & P=$!
+          for i in $(seq 1 400); do [ -f t/ergebnis.txt ] && break; kill -0 $P 2>/dev/null || break; sleep 1; done
+          kill $P 2>/dev/null || true
+          cat t/ergebnis.txt
+          mkdir -p bilder; [ -f t/videokleiner.png ] && sips -Z 1400 t/videokleiner.png --out bilder/Vorschau-Video-kleiner.png
+          grep -q "ALLES OK" t/ergebnis.txt
+      - name: DMG erstellen
+        run: |
+          rm -rf r; mkdir r; cp -R "build/Video kleiner.app" r/; ln -s /Applications r/Programme; cp videokleiner/Anleitung.txt r/
+          hdiutil create -volname "Video kleiner" -srcfolder r -ov -format UDZO Video-kleiner.dmg
+          ditto -c -k --keepParent "build/Video kleiner.app" Video-kleiner-Mac.zip
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "video-kleiner-1.0.${GITHUB_RUN_NUMBER}" --latest=false --title "Video kleiner 1.0.${GITHUB_RUN_NUMBER}" \
+            --notes "Mac (Apple-Chip und Intel, ab macOS 12). Videos kleiner machen, Bild mit HEVC, Ton unverändert oder AAC 320 kbit/s." \
+            Video-kleiner.dmg Video-kleiner-Mac.zip bilder/*.png

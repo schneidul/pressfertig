@@ -17,6 +17,9 @@ Die App ist nicht bei Apple registriert. Beim ersten Öffnen: *Systemeinstellung
 ## Zusatzprogramm: Nur MP3
 Macht aus Dateien, Ordnern und DDPs MP3s mit 320 kbit/s: WAV, AIFF, FLAC, M4A/AAC, ALAC, CAF, AC3, Ogg, Opus, Ton aus MP4/MOV. Vorhandene MP3s werden ohne Neukodierung übernommen. Liegt als `Nur-MP3.dmg` im selben Release.
 
+## Zusatzprogramm: Video kleiner
+Macht Videos kleiner: Bild mit HEVC über den Videochip, Größe wählbar (wie bisher, 4K, Full HD, 720p, 480p), drei Qualitätsstufen. Der Ton bleibt bitgenau (AAC, AC3) oder wird AAC mit 320 kbit/s. HDR, Datum und Ort bleiben erhalten, das Original auch. Liegt als `Video-kleiner.dmg` in den Releases `video-kleiner-…`. Quellen in `videokleiner/` (Swift, SwiftUI, AVFoundation).
+
 ## Grenzen
 - Vor der ersten echten Pressung das DDP zusätzlich mit einem zweiten Programm oder vom Presswerk prüfen lassen.
 - Nur Audio-CDs, keine Daten- oder Mixed-Mode-CDs. CD-Text in westeuropäischen Zeichen (ISO 8859-1).
