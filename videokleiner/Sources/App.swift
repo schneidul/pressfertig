@@ -15,7 +15,7 @@ let ROT = Color(red: 0xB3 / 255, green: 0x26 / 255, blue: 0x1E / 255)
 
 let VIDEO_ENDUNGEN: Set<String> = ["mov", "mp4", "m4v", "3gp", "3g2", "qt", "mkv", "avi", "webm", "mts", "m2ts", "wmv", "flv", "mpg", "mpeg"]
 
-func mb(_ b: Int64) -> String { let f = ByteCountFormatter(); f.countStyle = .file; f.locale = Locale(identifier: "de_DE"); return f.string(fromByteCount: b) }
+func mb(_ b: Int64) -> String { let f = ByteCountFormatter(); f.countStyle = .file; return f.string(fromByteCount: b) }
 func zeit(_ s: Double) -> String {
     let t = Int(s.rounded()); return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) : String(format: "%d:%02d", t / 60, t % 60)
 }
