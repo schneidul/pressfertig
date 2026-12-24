@@ -1,0 +1,22 @@
+ZEITRASTER: Musikanalyse im Maßstab 1 Sekunde = 1 Zentimeter
+Kurzanleitung
+
+INSTALLIEREN
+1. Zeitraster in den Ordner "Programme" ziehen.
+2. Zeitraster öffnen. Der Mac meldet, dass er den Entwickler nicht
+   kennt. Auf "Fertig" klicken.
+3. Systemeinstellungen > Datenschutz & Sicherheit öffnen, nach unten
+   gehen und bei Zeitraster auf "Dennoch öffnen" klicken.
+   Das ist nur beim ersten Mal nötig.
+
+ANALYSIEREN
+1. WAV, MP3 oder MIDI ins Fenster ziehen oder "Datei öffnen".
+2. Rot ist die Oberstimme, blau die Unterstimme, darunter stehen die
+   Akkorde mit Stufen.
+3. Falsche Akkorde in der Tabelle anklicken und überschreiben. Linien
+   und Noten lassen sich malen und radieren.
+4. "Für MuseScore" speichert eine ZIP-Datei mit MusicXML und MIDI.
+
+GUT ZU WISSEN
+- Alles läuft auf dem eigenen Mac, ohne Internet.
+- Bei Audio sind die erkannten Noten eine Schätzung. MIDI ist genau.

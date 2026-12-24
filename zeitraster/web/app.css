@@ -1,0 +1,8 @@
+@font-face{font-family:Archivo;font-weight:400;src:url(fonts/400.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:500;src:url(fonts/500.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:700;src:url(fonts/700.woff2) format("woff2")}
+@font-face{font-family:Archivo;font-weight:800;src:url(fonts/800.woff2) format("woff2")}
+/* Mac-App: Bordeaux statt Schwarz für Hauptknöpfe und aktives Werkzeug */
+body button.pri,body label.btn.pri,body #tools button[aria-pressed=true]{background:#5e1a2b;border-color:#5e1a2b;color:#fff}
+body h1{color:light-dark(#5e1a2b,#e3a3b1)}
+body.ziehen{outline:4px solid #5e1a2b;outline-offset:-4px}
