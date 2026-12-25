@@ -22,7 +22,7 @@ jobs:
           APP=build/Zeitraster.app; mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
           lipo -create -output $APP/Contents/MacOS/Zeitraster build/arm64 build/x86
           cp -R web LIZENZEN.txt Apache-2.0.txt mac/AppIcon.icns $APP/Contents/Resources/; cp mac/Info.plist $APP/Contents/
-          plutil -replace CFBundleShortVersionString -string "1.0.${GITHUB_RUN_NUMBER}" $APP/Contents/Info.plist
+          plutil -replace CFBundleShortVersionString -string "1.1.${GITHUB_RUN_NUMBER}" $APP/Contents/Info.plist
           plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER}" $APP/Contents/Info.plist
           codesign --force --sign - $APP; codesign --verify --strict --verbose $APP
       - name: Selbsttest in der fertigen App
@@ -39,4 +39,4 @@ jobs:
         run: |
           mkdir r; cp -R build/Zeitraster.app r/; ln -s /Applications r/Programme; cp Anleitung.txt r/
           hdiutil create -volname Zeitraster -srcfolder r -ov -format UDZO Zeitraster.dmg
-          gh release create "zeitraster-1.0.${GITHUB_RUN_NUMBER}" --latest=false --title "Zeitraster 1.0.${GITHUB_RUN_NUMBER}" --notes "Mac (Apple-Chip und Intel, ab macOS 12). Musikanalyse im Maßstab 1 s = 1 cm." Zeitraster.dmg Vorschau.png
+          gh release create "zeitraster-1.1.${GITHUB_RUN_NUMBER}" --latest=false --title "Zeitraster 1.1.${GITHUB_RUN_NUMBER}" --notes "Mac (Apple-Chip und Intel, ab macOS 12). Musikanalyse im Maßstab 1 s = 1 cm." Zeitraster.dmg Vorschau.png

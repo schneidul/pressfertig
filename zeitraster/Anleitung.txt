@@ -17,6 +17,13 @@ ANALYSIEREN
    und Noten lassen sich malen und radieren.
 4. "Für MuseScore" speichert eine ZIP-Datei mit MusicXML und MIDI.
 
+BEWEGEN UND VERWANDELN
+- Den Rahmen in der kleinen Übersicht ziehen oder die Knöpfe Anfang,
+  Zurück, Weiter und Ende benutzen.
+- Krebs, Transponieren und Dehnen verwandeln auch die Aufnahme.
+  "Aufnahme (.wav)" speichert das Ergebnis.
+- Umkehrung und Spreizung wirken nur auf die Noten.
+
 GUT ZU WISSEN
 - Alles läuft auf dem eigenen Mac, ohne Internet.
 - Bei Audio sind die erkannten Noten eine Schätzung. MIDI ist genau.
