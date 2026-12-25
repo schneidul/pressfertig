@@ -65,7 +65,9 @@
         const c5 = [...$('axis').querySelectorAll('text')].find(t => t.textContent === 'C5').getBoundingClientRect(), yH = c5.top + c5.height / 2 + 0.2 * cm;
         document.querySelector('[data-t=top]').click();
         const ev = (t, x) => $('main').dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: 0, pointerId: 77, clientX: svg().left + x * cm, clientY: yH }));
-        ev('pointerdown', .05); for (let x = .1; x < .95; x += .05) ev('pointermove', x); ev('pointerup', .95); await wait(300);
+        ev('pointerdown', .05); for (let x = .1; x < .95; x += .05) ev('pointermove', x); 
+        ok(document.querySelector('.tip').textContent.startsWith('H4') && document.querySelector('.axt').textContent === 'H4', 'Tonname beim Malen: ' + document.querySelector('.tip').textContent);
+        ev('pointerup', .95); await wait(300);
         ok(/ersetzt/.test(stat()), 'Malen: ' + stat()); const a1 = $('tb').querySelector('input').value; ok(a1 !== 'C', 'Malen ändert den Akkord: C wird ' + a1);
         ok(pegel(await kl(), hz(71), .3) > 4 * laut, 'Gemaltes klingt in der Aufnahme mit');
         $('srcN').click(); await wait(100); const nb = await kl(); ok(pegel(nb, hz(71), .3) > 5 * pegel(nb, hz(72), .3), 'Umschalten auf Noten: gemalter Ton statt altem'); $('srcA').click(); await wait(100); ok($('srcA').getAttribute('aria-pressed') === 'true', 'Zurück zur Aufnahme');

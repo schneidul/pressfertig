@@ -18,6 +18,8 @@ ANALYSIEREN
 4. "Für MuseScore" speichert eine ZIP-Datei mit MusicXML und MIDI.
 
 HÖREN UND MALEN
+- Alle Abspiel-Knöpfe stehen oben in einer Reihe.
+- Der Tonname (C4, C♯4, D4 ...) steht am Mauszeiger und links am Rand.
 - Mit "Aufnahme" und "Noten" umschalten, auch während es spielt.
 - Gemalte Töne ersetzen die Stimme an dieser Stelle und ändern die
   Akkorde. In der Aufnahme klingen sie mit "+ Gemaltes" dazu.

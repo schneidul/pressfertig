@@ -50,14 +50,16 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
 <div class="bar" role="toolbar" aria-label="Werkzeuge">
   <div class="grp">
     <label class="btn pri">Datei öffnen…<input id="file" type="file" accept=".mid,.midi,.wav,.mp3,.ogg,.flac,.m4a,.aac,.json,audio/*" hidden></label>
-    <button id="demo">Beispiel</button>
-    <button id="play" aria-label="Abspielen">▶ Abspielen</button>
+    <span class="seg" role="group" aria-label="Abspielen"><button id="nHome" title="Zum Anfang (Pos1 / fn ←)">⏮ Anfang</button><button id="nPrev" title="Eine Fensterbreite zurück (←)">◀ Zurück</button><button id="play" class="go" title="Abspielen / Stopp (Leertaste)">▶ Abspielen</button><button id="nNext" title="Eine Fensterbreite weiter (→)">Weiter ▶</button><button id="nEnd" title="Zum Ende (Ende / fn →)">Ende ⏭</button></span>
     <span class="seg" role="group" aria-label="Was du hörst"><button id="srcA" aria-pressed="false" title="Deine Aufnahme hören (A)">Aufnahme</button><button id="srcN" aria-pressed="true" title="Die erkannten und gemalten Noten hören (A)">Noten</button></span>
     <label class="chk" id="mixL" hidden title="Gemalte Töne zur Aufnahme dazuspielen"><input type="checkbox" id="mix" checked>+ Gemaltes</label>
     <input type="file" id="file2" accept=".wav,.mp3,.ogg,.flac,.m4a,.aac,audio/*" hidden>
     <select id="hear" aria-label="Welche Noten abspielen"><option value="all">Alle Noten</option><option value="outer">Ober- + Unterstimme</option><option value="chords">Akkorde</option></select>
   </div>
-  <span class="sep"></span>
+  <div class="nav" id="nav">
+    <div class="mini" id="mini" title="Klicken oder ziehen, um dich im Stück zu bewegen"><canvas id="miniC"></canvas><i id="miniP"></i><b id="miniV"></b></div>
+    <label class="chk" title="Die Ansicht läuft beim Abspielen mit"><input type="checkbox" id="follow" checked>Mitlaufen</label>
+  </div>
   <div class="grp">
     <span class="lab">Zoom</span><select id="zoom" aria-label="Zoom"><option value="0.25">25 %</option><option value="0.5">50 %</option><option value="1" selected>100 % (1 s = 1 cm)</option><option value="2">200 %</option><option value="4">400 %</option></select>
     <span class="lab">Akkordraster</span><select id="win" aria-label="Akkordraster"><option value="beat">Schlag (MIDI)</option><option value="onset">jeder Einsatz</option><option value="0.25">0,25 s</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option></select>
@@ -82,6 +84,7 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
     <button id="resetLines" title="Rote und blaue Linie wieder aus den grauen Noten berechnen">Linien aus Noten</button>
     <span class="lab">Stimmen</span><select id="voice" aria-label="Wie Rot und Blau den Tönen folgen"><option value="1">geführt (Pause bleibt Pause)</option><option value="0">immer höchster / tiefster Ton</option></select>
     <button id="blank">Leeres Blatt</button>
+    <button id="demo">Beispiel</button>
   </div>
 </div>
 <div class="prog" id="prog"><i></i></div>
@@ -89,9 +92,13 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
 
 <style>
 .roll{position:relative;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid var(--line);background:var(--bg);overscroll-behavior-x:contain}
-.seg{display:inline-flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
+.seg{display:inline-flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}#play{min-width:122px;justify-content:center}
+.seg button+button{margin-left:-1px}.seg button:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
 .seg button[aria-pressed=true]{background:#5e1a2b;border-color:#5e1a2b;color:#fff}
-.nav{display:flex;gap:8px;align-items:center;padding:0 max(4vw,14px) 10px}
+.tip{position:fixed;z-index:20;pointer-events:none;padding:3px 9px;border-radius:6px;background:#5e1a2b;color:#fff;font-weight:700;font-size:17px;line-height:1.3;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tip small{font-weight:400;font-size:12px;margin-left:7px;opacity:.85}
+.axt{position:absolute;right:0;transform:translateY(-50%);padding:0 5px;border-radius:4px 0 0 4px;background:#5e1a2b;color:#fff;font-weight:700;font-size:12px;line-height:18px;pointer-events:none}
+.nav{display:flex;gap:8px;align-items:center;flex:1 0 100%}
 .mini{position:relative;flex:1;height:52px;border:1px solid var(--g2);border-radius:6px;overflow:hidden;cursor:pointer;touch-action:none;background:var(--bg)}
 .mini canvas{display:block;width:100%;height:100%}.mini i{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);pointer-events:none}
 .mini b{position:absolute;top:0;bottom:0;border:2px solid #8c2f45;background:rgba(140,47,69,.12);border-radius:5px;pointer-events:none}
@@ -104,12 +111,6 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
 .main.edit{touch-action:none;cursor:crosshair}.main.erase{cursor:cell}
 #tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
-<div class="nav" id="nav" role="group" aria-label="Im Stück bewegen">
-  <button id="nHome" title="Zum Anfang (Pos1 / fn ←)">⏮ Anfang</button><button id="nPrev" title="Eine Fensterbreite zurück (←)">◀ Zurück</button>
-  <div class="mini" id="mini" title="Klicken oder ziehen, um dich im Stück zu bewegen"><canvas id="miniC"></canvas><i id="miniP"></i><b id="miniV"></b></div>
-  <button id="nNext" title="Eine Fensterbreite weiter (→)">Weiter ▶</button><button id="nEnd" title="Zum Ende (Ende / fn →)">Ende ⏭</button>
-  <label class="chk" title="Die Ansicht läuft beim Abspielen mit"><input type="checkbox" id="follow" checked>Mitlaufen</label>
-</div>
 <div class="roll" id="roll"><div class="in"><div class="axis" id="axis"></div><div class="main" id="main"><div class="ph" id="ph"></div></div></div></div>
 
 <style>
@@ -640,6 +641,15 @@ M.addEventListener('pointermove',e=>{if(!drag)return;const q=at(e),d=drag,n=d.n,
   else if(d.k==='create'){n.d=Math.max(mn,sn(q.t)-n.s);soon()}
   else if(d.k==='resize'){n.d=Math.max(mn,sn(q.t)-n.s);soon()}
   else if(d.k==='move'){n.s=Math.max(0,sn(d.o.s+q.t-d.t0));n.p=Math.max(0,Math.min(127,d.o.p+q.p-d.p0));soon()}});
+/* Tonname am Mauszeiger und am linken Rand */
+const tip=document.createElement('div'),axt=document.createElement('div');tip.className='tip';axt.className='axt';tip.hidden=axt.hidden=true;document.body.append(tip);
+function showTone(e){const q=at(e);if(!q.ok){tip.hidden=axt.hidden=true;return}
+  const p=drag&&drag.n?drag.n.p:q.p,nm=noteName(p);tip.innerHTML=`${esc(nm)}<small>${q.t.toFixed(2).replace('.',',')} s</small>`;tip.hidden=axt.hidden=false;
+  const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=(e.clientX+18+w>innerWidth?e.clientX-w-14:e.clientX+18)+'px';tip.style.top=Math.max(4,e.clientY-h-10)+'px';
+  if(axt.parentNode!==$('axis'))$('axis').append(axt);axt.textContent=nm;axt.style.top=(q.G.top+(S.maxP-p+0.5)*q.G.sh)+'px'}
+for(const t of['pointerdown','pointermove'])M.addEventListener(t,showTone);
+M.addEventListener('pointerleave',()=>{if(!drag)tip.hidden=axt.hidden=true});
+$('roll').addEventListener('scroll',()=>{if(!drag)tip.hidden=axt.hidden=true},{passive:true});
 const endDrag=()=>{if(!drag)return;const d=drag;drag=null;let rg=null;if(d.k==='pen')rg=penCommit(d.v,d.pts);else if(d.n){d.n.m=1;if(d.o)for(const v of['top','bot'])if(S.man[v]&&S[v].some(x=>x.p===d.o.p&&x.e>d.o.s&&x.s<d.o.s+d.o.d)){const e=d.n.s+d.n.d;S[v]=mergeSeg([...cutRange(S[v].flatMap(x=>x.p===d.o.p?cutRange([x],d.o.s,d.o.s+d.o.d):[x]),d.n.s,e),{s:d.n.s,e,p:d.n.p}])}const x=d.o||d.n;rg=[Math.min(x.s,d.n.s),Math.max(x.s+x.d,d.n.s+d.n.d)]}else if(d.a!=null)rg=[d.a,d.b];if(rg)rechord(rg[0],rg[1]);S.notes.sort((a,b)=>a.s-b.s||a.p-b.p);analyse(true);draw();persist();
   if(d.k==='pen')status(`${d.v==='top'?'Oberstimme':'Unterstimme'} ab ${rg[0].toFixed(2)} s ersetzt: Die gemalten Töne sind jetzt echte Noten, die Akkorde darunter sind neu bestimmt.`+(srcBuf?' In der Aufnahme klingen sie mit „+ Gemaltes“ dazu.':''))};
 M.addEventListener('pointerup',endDrag);M.addEventListener('pointercancel',endDrag);
