@@ -17,11 +17,16 @@ ANALYSIEREN
    und Noten lassen sich malen und radieren.
 4. "Für MuseScore" speichert eine ZIP-Datei mit MusicXML und MIDI.
 
+HÖREN UND MALEN
+- Mit "Aufnahme" und "Noten" umschalten, auch während es spielt.
+- Gemalte Töne ersetzen die Stimme an dieser Stelle und ändern die
+  Akkorde. In der Aufnahme klingen sie mit "+ Gemaltes" dazu.
+
 BEWEGEN UND VERWANDELN
 - Den Rahmen in der kleinen Übersicht ziehen oder die Knöpfe Anfang,
   Zurück, Weiter und Ende benutzen.
 - Krebs, Transponieren und Dehnen verwandeln auch die Aufnahme.
-  "Aufnahme (.wav)" speichert das Ergebnis.
+  "Klang (.wav)" speichert, was gerade zu hören ist.
 - Umkehrung und Spreizung wirken nur auf die Noten.
 
 GUT ZU WISSEN

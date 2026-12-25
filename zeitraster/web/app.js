@@ -49,7 +49,7 @@
       ok(/Noten erkannt/.test(stat()), 'WAV: ' + stat());
       const ch = [...$('tb').querySelectorAll('input')].map(i => i.value); ok(ch.some(c => /^C/.test(c)) && ch.some(c => /^G/.test(c)), 'Akkorde: ' + ch.join(' '));
       // Aufnahme verwandeln: Original C-Dur dann G-Dur
-      const kl = async () => { $('status').textContent = ''; $('sWav').click(); await until(() => stat(), 20, 'WAV'); const c = new OfflineAudioContext(1, 1, 44100); return c.decodeAudioData(saved.buffer.slice(0)); };
+      const kl = async () => { saved = null; $('status').textContent = ''; $('sWav').click(); await until(() => saved && /gespeichert/.test(stat()), 20, 'WAV'); const c = new OfflineAudioContext(1, 1, 44100); return c.decodeAudioData(saved.buffer.slice(0)); };
       const pegel = (b, f, t) => { const d = b.getChannelData(0), sr = b.sampleRate, n = Math.floor(0.4 * sr), o = Math.floor(t * sr); let c = 0, q = 0; for (let i = 0; i < n; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n), x = d[o + i] * w; c += x * Math.cos(2 * Math.PI * f * i / sr); q += x * Math.sin(2 * Math.PI * f * i / sr); } return Math.hypot(c, q) / n; };
       const hz = p => 440 * 2 ** ((p - 69) / 12), fertig = () => until(() => /mit verwandelt\./.test(stat()), 60, 'Aufnahme verwandeln');
       if (testDir) {
@@ -60,6 +60,17 @@
         $('tfAug').click(); await fertig(); w = await kl(); ok(Math.abs(w.duration - 4 * o.duration) < .2, 'Zweimal gedehnt (' + w.duration.toFixed(2) + ' s)');
         const z = $('zoom'); z.value = '4'; z.dispatchEvent(new Event('change')); $('nEnd').click(); await wait(1200); const e = $('roll').scrollLeft; $('nHome').click(); await wait(1200); ok(e > 50 && $('roll').scrollLeft < 2, 'Zum Ende und zum Anfang'); z.value = '1'; z.dispatchEvent(new Event('change'));
         $('undo').click(); await wait(300); $('undo').click(); await wait(300);
+        // Malen: H statt C oben, muss Akkord, Noten und Klang ändern
+        const laut = pegel(await kl(), hz(71), .3), svg = () => $('main').querySelector('svg').getBoundingClientRect(), cm = 37.7953;
+        const c5 = [...$('axis').querySelectorAll('text')].find(t => t.textContent === 'C5').getBoundingClientRect(), yH = c5.top + c5.height / 2 + 0.2 * cm;
+        document.querySelector('[data-t=top]').click();
+        const ev = (t, x) => $('main').dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: 0, pointerId: 77, clientX: svg().left + x * cm, clientY: yH }));
+        ev('pointerdown', .05); for (let x = .1; x < .95; x += .05) ev('pointermove', x); ev('pointerup', .95); await wait(300);
+        ok(/ersetzt/.test(stat()), 'Malen: ' + stat()); const a1 = $('tb').querySelector('input').value; ok(a1 !== 'C', 'Malen ändert den Akkord: C wird ' + a1);
+        ok(pegel(await kl(), hz(71), .3) > 4 * laut, 'Gemaltes klingt in der Aufnahme mit');
+        $('srcN').click(); await wait(100); const nb = await kl(); ok(pegel(nb, hz(71), .3) > 5 * pegel(nb, hz(72), .3), 'Umschalten auf Noten: gemalter Ton statt altem'); $('srcA').click(); await wait(100); ok($('srcA').getAttribute('aria-pressed') === 'true', 'Zurück zur Aufnahme');
+        document.querySelector('[data-t=view]').click();
+        const rec = await new Promise(r => { const q = indexedDB.open('zeitraster', 1); q.onerror = () => r(null); q.onsuccess = () => { try { const g = q.result.transaction('rec').objectStore('rec').get('last'); g.onsuccess = () => r(g.result); g.onerror = () => r(null); } catch (e) { r(null); } }; }); ok(rec && rec.name === 'Test.wav' && rec.buf.byteLength > 1e5, 'Aufnahme bleibt in der App gespeichert');
       }
       if (testDir) {
         for (const id of ['sProj', 'sMidi', 'sCsv', 'sSvg']) { $('status').textContent = ''; $(id).click(); await until(() => stat(), 20, id); ok(/gespeichert/.test(stat()), stat()); }

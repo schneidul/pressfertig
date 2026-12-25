@@ -12,7 +12,7 @@
    PICTURE: die Zeitleiste selbst – Raster, Notenbalken, rote Ober-, blaue Unterstimme, Akkordband
    COLOUR and TYPE: weißes Papier, blaugraues Raster, Tinte schwarz, Signalrot + Kobaltblau; Archivo
    LAYOUT: kleiner Titel, Werkzeugleiste, dann die Zeitleiste in voller Breite, darunter Akkordtabelle */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#12161b);--ink:light-dark(#111418,#e9edf1);--mut:light-dark(#5b6570,#98a3ae);--line:light-dark(#d5dde5,#2c3540);--g1:light-dark(#e4edf4,#1b232c);--g2:light-dark(#b8cbdb,#2f3d4b);--g3:light-dark(#7f9ab1,#4d6378);--note:light-dark(#c3ccd5,#3a4450);--top:light-dark(#d32f2a,#ff6b5e);--bot:light-dark(#1f4fb0,#6c9bff);--ch:light-dark(#f4f6f8,#1a2028);--acc:light-dark(#d32f2a,#ff6b5e);--panel:light-dark(#f5f7f9,#171c22)}
+:root{color-scheme:light dark;--paint:light-dark(#b98a97,#8f5767);--bg:light-dark(#fff,#12161b);--ink:light-dark(#111418,#e9edf1);--mut:light-dark(#5b6570,#98a3ae);--line:light-dark(#d5dde5,#2c3540);--g1:light-dark(#e4edf4,#1b232c);--g2:light-dark(#b8cbdb,#2f3d4b);--g3:light-dark(#7f9ab1,#4d6378);--note:light-dark(#c3ccd5,#3a4450);--top:light-dark(#d32f2a,#ff6b5e);--bot:light-dark(#1f4fb0,#6c9bff);--ch:light-dark(#f4f6f8,#1a2028);--acc:light-dark(#d32f2a,#ff6b5e);--panel:light-dark(#f5f7f9,#171c22)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -52,7 +52,10 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
     <label class="btn pri">Datei öffnen…<input id="file" type="file" accept=".mid,.midi,.wav,.mp3,.ogg,.flac,.m4a,.aac,.json,audio/*" hidden></label>
     <button id="demo">Beispiel</button>
     <button id="play" aria-label="Abspielen">▶ Abspielen</button>
-    <select id="hear" aria-label="Was abspielen"><option value="all">Alle Noten</option><option value="outer">Ober- + Unterstimme</option><option value="chords">Akkorde</option><option value="orig">Original-Audio</option></select>
+    <span class="seg" role="group" aria-label="Was du hörst"><button id="srcA" aria-pressed="false" title="Deine Aufnahme hören (A)">Aufnahme</button><button id="srcN" aria-pressed="true" title="Die erkannten und gemalten Noten hören (A)">Noten</button></span>
+    <label class="chk" id="mixL" hidden title="Gemalte Töne zur Aufnahme dazuspielen"><input type="checkbox" id="mix" checked>+ Gemaltes</label>
+    <input type="file" id="file2" accept=".wav,.mp3,.ogg,.flac,.m4a,.aac,audio/*" hidden>
+    <select id="hear" aria-label="Welche Noten abspielen"><option value="all">Alle Noten</option><option value="outer">Ober- + Unterstimme</option><option value="chords">Akkorde</option></select>
   </div>
   <span class="sep"></span>
   <div class="grp">
@@ -86,6 +89,8 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
 
 <style>
 .roll{position:relative;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid var(--line);background:var(--bg);overscroll-behavior-x:contain}
+.seg{display:inline-flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
+.seg button[aria-pressed=true]{background:#5e1a2b;border-color:#5e1a2b;color:#fff}
 .nav{display:flex;gap:8px;align-items:center;padding:0 max(4vw,14px) 10px}
 .mini{position:relative;flex:1;height:52px;border:1px solid var(--g2);border-radius:6px;overflow:hidden;cursor:pointer;touch-action:none;background:var(--bg)}
 .mini canvas{display:block;width:100%;height:100%}.mini i{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);pointer-events:none}
@@ -154,7 +159,7 @@ tr.cur td{background:var(--g1)}
       <button id="sMidi" class="pri">Für MuseScore (.zip)</button>
       <button id="sCsv">Akkordliste (.csv)</button>
       <button id="sSvg">Grafik 1:1 (.svg)</button>
-      <button id="sWav">Aufnahme (.wav)</button>
+      <button id="sWav" title="Speichert, was du gerade hörst: Aufnahme oder Noten">Klang (.wav)</button>
     </div>
     <p class="note" id="saveNote">Das Projekt lädst du später über „Datei öffnen…“ wieder. Die ZIP-Datei für MuseScore enthält <b>Analyse.musicxml</b> (Ober- und Unterstimme, Akkordspur mit echten Akkordsymbolen, auf Sechzehntel gerundet) und <b>Analyse.mid</b> (zeitgenau, alle Noten). Entpacken und in MuseScore über Datei → Öffnen laden.</p>
   </div>
@@ -183,7 +188,18 @@ const FLATKEYS={maj:[5,10,3,8,1,6],min:[2,7,0,5,10,3]};
 
 let S={name:'',src:'',notes:[],beats:[],tempos:[],ppq:480,key:null,autoKey:null,win:'0.5',chords:[],top:[],bot:[],dur:0,minP:48,maxP:84,man:{top:false,bot:false},len:0,guided:true};
 let srcBuf=null,ops=[],rendN=0,rendering=false;const rendered=new Map();
-function setAudio(b){srcBuf=b;ops=[];rendered.clear();rendN++;rendering=false;audioBuf=b}
+let listen='notes',wantOps=[],recName='';
+function setSrc(m){const go=!!playing&&m!==listen;if(go)stop();listen=m;$('srcA').setAttribute('aria-pressed',String(m==='audio'));$('srcN').setAttribute('aria-pressed',String(m==='notes'));$('hear').hidden=m==='audio';$('mixL').hidden=m!=='audio';if(go)play()}
+// Die Aufnahme bleibt in der App liegen, damit sie nach dem nächsten Start noch da ist.
+function shelf(fn,mode){return new Promise((ok,no)=>{const q=indexedDB.open('zeitraster',1);q.onupgradeneeded=()=>q.result.createObjectStore('rec');q.onerror=()=>no(q.error);
+  q.onsuccess=()=>{const t=q.result.transaction('rec',mode),x=fn(t.objectStore('rec'));t.oncomplete=()=>{q.result.close();ok(x.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}})}
+const keepRec=(name,buf)=>shelf(o=>o.put({name,buf},'last'),'readwrite').catch(()=>{}),lastRec=()=>shelf(o=>o.get('last'),'readonly').catch(()=>null);
+async function decode(buf){const ac=new (window.AudioContext||window.webkitAudioContext)();try{return await ac.decodeAudioData(buf.slice(0))}finally{ac.close()}}
+// Aufnahme zur vorhandenen Analyse legen, ohne neu zu erkennen
+async function attach(name,buf,quiet){
+  if(!quiet)status(`Aufnahme <b>${esc(name)}</b> wird dazugeladen …`);const o=wantOps,dec=await decode(buf);setAudio(dec);ops=o;recName=name;if(!quiet)keepRec(name,buf);
+  await renderAudio();setSrc('audio');persist();status(`Aufnahme <b>${esc(name)}</b> ist dabei, deine Bearbeitung bleibt unverändert.`)}
+function setAudio(b){wantOps=[];if(!b)setSrc('notes');srcBuf=b;ops=[];rendered.clear();rendN++;rendering=false;audioBuf=b}
 async function renderAudio(done){ // rechnet die Schritte auf der Originalaufnahme nach; Zwischenstände bleiben für ↶ liegen
   const my=++rendN,key=k=>JSON.stringify(ops.slice(0,k)),want=ops.slice(),bar=$('prog').firstElementChild;if(!srcBuf){audioBuf=null;rendering=false;return}
   let k=want.length;while(k>0&&!rendered.has(key(k)))k--;let b=k?rendered.get(key(k)):srcBuf;
@@ -295,10 +311,10 @@ function detectChords(){
 
 /* ---------- Zeichnen ---------- */
 function colors(screen){
-  if(!screen)return{bg:'#ffffff',ink:'#111418',mut:'#5b6570',g1:'#e4edf4',g2:'#b8cbdb',g3:'#7f9ab1',note:'#c3ccd5',top:'#d32f2a',bot:'#1f4fb0',ch:'#f4f6f8'};
+  if(!screen)return{bg:'#ffffff',ink:'#111418',mut:'#5b6570',g1:'#e4edf4',g2:'#b8cbdb',g3:'#7f9ab1',note:'#c3ccd5',top:'#d32f2a',bot:'#1f4fb0',ch:'#f4f6f8',paint:'#b98a97'};
   const cs=getComputedStyle(document.body),g=v=>cs.getPropertyValue(v).trim();
   const probe=document.createElement('i');document.body.append(probe);const res={};
-  for(const k of['bg','ink','mut','g1','g2','g3','note','top','bot','ch']){probe.style.color=`var(--${k})`;res[k]=getComputedStyle(probe).color}
+  for(const k of['bg','ink','mut','g1','g2','g3','note','top','bot','ch','paint']){probe.style.color=`var(--${k})`;res[k]=getComputedStyle(probe).color}
   probe.remove();return res;
 }
 function geom(z){const px=CM*z,sh=SH*z,top=30,ph=(S.maxP-S.minP+1)*sh,cy=top+ph+10,ch=34,ry=cy+ch+4,h=ry+26;return{px,sh,top,ph,cy,ch,ry,h,w:Math.ceil((Math.max(S.dur,4)+3)*px)}}
@@ -313,7 +329,7 @@ function body(z,C,gx,vis){
     if(sec){const r=Math.round(t);o+=`<line x1="${x}" x2="${x}" y1="${top-(five?10:5)}" y2="${top}" stroke="${C.ink}" stroke-width="${five?1.2:0.7}"/>`;
       if(five||px>=30)o+=`<text x="${x+3}" y="${top-12}" font-size="11" fill="${five?C.ink:C.mut}" font-family="Archivo,Arial,sans-serif">${r} s</text>`}}
   o+=`<line x1="${gx}" x2="${gx+W}" y1="${top}" y2="${top}" stroke="${C.ink}" stroke-width="1"/>`;
-  if(vis.notes)for(const nn of S.notes)o+=`<rect x="${(gx+nn.s*px).toFixed(1)}" y="${(y(nn.p)+0.6).toFixed(1)}" width="${Math.max(1.5,nn.d*px-1).toFixed(1)}" height="${(sh-1.2).toFixed(1)}" rx="1.5" fill="${C.note}" opacity="${(0.55+0.45*nn.v).toFixed(2)}"/>`;
+  if(vis.notes)for(const nn of S.notes)o+=`<rect x="${(gx+nn.s*px).toFixed(1)}" y="${(y(nn.p)+0.6).toFixed(1)}" width="${Math.max(1.5,nn.d*px-1).toFixed(1)}" height="${(sh-1.2).toFixed(1)}" rx="1.5" fill="${nn.m?C.paint:C.note}" opacity="${(0.55+0.45*nn.v).toFixed(2)}"/>`;
   const line=(seg,col)=>{let d='',prev=null;for(const s of seg){const yy=(y(s.p)+sh/2).toFixed(1),x1=(gx+s.s*px).toFixed(1),x2=(gx+s.e*px).toFixed(1);
       d+=(prev&&s.s-prev.e<0.15?`L${x1} ${yy}`:`M${x1} ${yy}`)+`H${x2}`;prev=s}
     return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${Math.max(1.6,2.4*Math.sqrt(z))}" stroke-linejoin="round" stroke-linecap="round"/>`};
@@ -380,6 +396,7 @@ function status(h){$('status').innerHTML=h}
 
 /* ---------- Laden ---------- */
 function setNotes(notes,meta){
+  P0rec='';
   S={...S,...meta,notes:notes.filter(n=>n.d>0.01).map(n=>({s:+n.s,d:+n.d,p:Math.round(n.p),v:Math.max(0,Math.min(1,+n.v))})).sort((a,b)=>a.s-b.s||a.p-b.p),key:null,chords:[],man:{top:false,bot:false},len:0};
   if(S.win==='beat'&&!S.beats.length)S.win='0.5';$('win').value=S.win;
   hist=[];$('undo').disabled=true;pos=0;analyse(false);draw();persist();
@@ -398,6 +415,7 @@ async function loadFile(f){
 }
 let bpMod=null;
 async function loadAudio(name,buf){
+  if(!srcBuf&&S.src==='audio'&&S.name===name&&S.notes.length){await attach(name,buf);return}
   const prog=$('prog'),bar=prog.firstElementChild;prog.style.display='block';bar.style.width='0';
   status(`Audio <b>${esc(name)}</b> wird dekodiert …`);
   const ac=new (window.AudioContext||window.webkitAudioContext)();const dec=await ac.decodeAudioData(buf.slice(0));ac.close();setAudio(dec);
@@ -414,11 +432,13 @@ async function loadAudio(name,buf){
   const ev=noteFramesToTime(addPitchBendsToNoteEvents(co,outputToNotesPoly(fr,on,0.5,0.3,11)));
   const notes=ev.filter(n=>n.amplitude>0.2).map(n=>({s:n.startTimeSeconds,d:n.durationSeconds,p:n.pitchMidi,v:Math.min(1,n.amplitude)}));
   prog.style.display='none';
-  setNotes(notes,{name,src:'audio',beats:[],tempos:[],ppq:480,ts:[4,4],win:'0.5',guided:true});$('hear').value='orig';
+  setNotes(notes,{name,src:'audio',beats:[],tempos:[],ppq:480,ts:[4,4],win:'0.5',guided:true});recName=name;keepRec(name,buf);setSrc('audio');persist();
   status(`<b>${esc(name)}</b>: ${notes.length} Noten erkannt. Audio-Erkennung ist eine Schätzung – Akkorde lassen sich unten korrigieren.`);
 }
-function project(){return{app:'zeitraster',v:1,name:S.name,src:S.src,win:S.win,key:S.key,beats:S.beats,tempos:S.tempos,ppq:S.ppq,ts:S.ts,man:S.man,len:S.len,guided:S.guided,top:S.top.map(x=>[+x.s.toFixed(4),+x.e.toFixed(4),x.p]),bot:S.bot.map(x=>[+x.s.toFixed(4),+x.e.toFixed(4),x.p]),notes:S.notes.map(n=>[+n.s.toFixed(4),+n.d.toFixed(4),n.p,+n.v.toFixed(3)]),chords:S.chords.map(c=>({...c,s:+c.s.toFixed(4),e:+c.e.toFixed(4)}))}}
-function loadProject(P){setAudio(null);S={...S,name:P.name||'',src:P.src||'',win:P.win||'0.5',beats:P.beats||[],tempos:P.tempos||[],ppq:P.ppq||480,ts:P.ts||[4,4],man:P.man||{top:false,bot:false},len:P.len||0,guided:P.guided??P.src==='audio',top:(P.top||[]).map(a=>({s:a[0],e:a[1],p:a[2]})),bot:(P.bot||[]).map(a=>({s:a[0],e:a[1],p:a[2]})),notes:(P.notes||[]).map(a=>({s:a[0],d:a[1],p:a[2],v:a[3]})),key:P.key||null,chords:P.chords||[]};
+let P0rec='';
+function project(){return{app:'zeitraster',v:2,rec:srcBuf?recName:(P0rec||undefined),ops:srcBuf?ops:wantOps,name:S.name,src:S.src,win:S.win,key:S.key,beats:S.beats,tempos:S.tempos,ppq:S.ppq,ts:S.ts,man:S.man,len:S.len,guided:S.guided,top:S.top.map(x=>[+x.s.toFixed(4),+x.e.toFixed(4),x.p]),bot:S.bot.map(x=>[+x.s.toFixed(4),+x.e.toFixed(4),x.p]),notes:S.notes.map(n=>[+n.s.toFixed(4),+n.d.toFixed(4),n.p,+n.v.toFixed(3),...(n.m?[1]:[])]),chords:S.chords.map(c=>({...c,s:+c.s.toFixed(4),e:+c.e.toFixed(4)}))}}
+function loadProject(P){setAudio(null);wantOps=P.ops||[];P0rec=P.rec||'';S={...S,name:P.name||'',src:P.src||'',win:P.win||'0.5',beats:P.beats||[],tempos:P.tempos||[],ppq:P.ppq||480,ts:P.ts||[4,4],man:P.man||{top:false,bot:false},len:P.len||0,guided:P.guided??P.src==='audio',top:(P.top||[]).map(a=>({s:a[0],e:a[1],p:a[2]})),bot:(P.bot||[]).map(a=>({s:a[0],e:a[1],p:a[2]})),notes:(P.notes||[]).map(a=>({s:a[0],d:a[1],p:a[2],v:a[3],...(a[4]?{m:1}:{})})),key:P.key||null,chords:P.chords||[]};
+  if(!(P.v>1))for(const v of['top','bot'])if(S.man[v])linesToNotes(S[v]);
   $('win').value=S.win;hist=[];$('undo').disabled=true;analyse(S.chords.length>0);draw();persist()}
 function persist(){try{localStorage.setItem('zeitraster-last',JSON.stringify(project()))}catch(e){}}
 
@@ -427,25 +447,34 @@ function demo(){
   const prog=[[48,55,64,[72,74]],[45,57,64,[72,71]],[50,57,65,[69,72]],[43,59,65,[74,74]],[52,55,64,[72,76]],[53,57,65,[77,76]],[55,59,62,[74,74]],[48,55,64,[72,72]]],notes=[];
   prog.forEach(([b,t,a,s],i)=>{const d=i===7?2:1;[b,t,a].forEach(p=>notes.push({s:i,d,p,v:0.7}));s.forEach((p,j)=>notes.push({s:i+j*d/2,d:d/2,p,v:0.85}))});
   const beats=[...Array(11)].map((_,i)=>i);setAudio(null);
-  setNotes(notes,{name:'Beispiel: Kadenz in C-Dur (frei erfunden)',src:'midi',beats,tempos:[{bpm:60,ticks:0}],ppq:480,ts:[4,4],win:'beat',guided:false});$('hear').value='all';
+  setNotes(notes,{name:'Beispiel: Kadenz in C-Dur (frei erfunden)',src:'midi',beats,tempos:[{bpm:60,ticks:0}],ppq:480,ts:[4,4],win:'beat',guided:false});setSrc('notes');
   status('Beispiel geladen – eine kleine, erfundene Kadenz. Öffne eine eigene MIDI-Datei (aus MuseScore: Datei → Exportieren → MIDI) oder eine WAV/MP3.');
 }
 
 /* ---------- Abspielen ---------- */
 function stop(){if(playing){try{playing.ctx.close()}catch(e){}cancelAnimationFrame(playing.raf);playing=null}$('play').textContent='▶ Abspielen'}
-function play(){
-  if(playing){stop();return}
-  if($('hear').value==='orig'&&rendering){status('Die Aufnahme wird noch verwandelt, einen Moment …');return}
-  const ctx=new (window.AudioContext||window.webkitAudioContext)(),t0=ctx.currentTime+0.08,mode=$('hear').value,start=pos>=S.dur?0:pos;
-  const master=ctx.createGain();master.gain.value=0.5;master.connect(ctx.destination);
+function sound(ctx,out,mode,t0,start){
+  const master=ctx.createGain();master.gain.value=mode==='orig'?1.6:0.5;master.connect(out);
   const tone=(p,s,d,v)=>{if(s+d<=start)return;const o=ctx.createOscillator(),g=ctx.createGain(),at=t0+Math.max(0,s-start),len=Math.max(0.05,d-Math.max(0,start-s));
     o.type='triangle';o.frequency.value=440*2**((p-69)/12);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(0.12*(0.3+v),at+0.01);g.gain.setTargetAtTime(0.05*(0.3+v),at+0.05,0.3);g.gain.setTargetAtTime(0,at+len,0.04);
     o.connect(g).connect(master);o.start(at);o.stop(at+len+0.3)};
-  if(mode==='orig'&&audioBuf){const b=ctx.createBufferSource();b.buffer=audioBuf;b.connect(ctx.destination);b.start(t0,start)}
+  if(mode==='orig'){const b=ctx.createBufferSource();b.buffer=audioBuf;b.connect(out);b.start(t0,start);if($('mix').checked)for(const n of S.notes)if(n.m)tone(n.p,n.s,n.d,n.v)}
   else if(mode==='outer'){for(const s of S.top)tone(s.p,s.s,s.e-s.s,0.8);for(const s of S.bot)tone(s.p,s.s,s.e-s.s,0.8)}
-  else if(mode==='chords'){for(const c of S.chords){const v=voicing(c);v.forEach(p=>tone(p,c.s,c.e-c.s,0.5))}}
+  else if(mode==='chords'){for(const c of S.chords)voicing(c).forEach(p=>tone(p,c.s,c.e-c.s,0.5))}
   else for(const n of S.notes)tone(n.p,n.s,n.d,n.v);
-  if(mode==='orig'&&!audioBuf)status('Kein Original-Audio vorhanden – spiele alle Noten.');
+}
+let blipC=null;function blip(p){try{blipC=blipC||new (window.AudioContext||window.webkitAudioContext)();const t=blipC.currentTime,o=blipC.createOscillator(),g=blipC.createGain();o.type='triangle';o.frequency.value=440*2**((p-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.1,t+0.01);g.gain.setTargetAtTime(0,t+0.09,0.04);o.connect(g).connect(blipC.destination);o.start(t);o.stop(t+0.35)}catch(e){}}
+async function exportWav(){
+  if(listen==='audio'&&rendering){status('Die Aufnahme wird noch verwandelt, einen Moment …');return}
+  const mode=listen==='audio'&&audioBuf?'orig':$('hear').value,sr=audioBuf?audioBuf.sampleRate:44100,len=Math.max(mode==='orig'?audioBuf.length:0,mode==='orig'&&!($('mix').checked&&S.notes.some(n=>n.m))?0:Math.ceil((S.dur+0.5)*sr));
+  status('Klang wird gerechnet …');const c=new OfflineAudioContext(mode==='orig'?Math.min(2,audioBuf.numberOfChannels):1,Math.max(1,len),sr);sound(c,c.destination,mode,0,0);const b=await c.startRendering();
+  await save(fname(mode==='orig'?(ops.length||len>audioBuf.length||S.notes.some(n=>n.m)?' verwandelt.wav':' Kopie.wav'):' Noten.wav'),Klang.wav(b));
+}
+function play(){
+  if(playing){stop();return}
+  if(listen==='audio'&&rendering){status('Die Aufnahme wird noch verwandelt, einen Moment …');return}
+  const ctx=new (window.AudioContext||window.webkitAudioContext)(),t0=ctx.currentTime+0.08,mode=listen==='audio'&&audioBuf?'orig':$('hear').value,start=pos>=S.dur?0:pos;
+  sound(ctx,ctx.destination,mode,t0,start);
   $('follow').checked=true;playing={ctx,raf:0};$('play').textContent='■ Stopp';
   const roll=$('roll'),tick=()=>{if(!playing)return;pos=start+(ctx.currentTime-t0);if(pos<start)pos=start;movePh();
     const x=pos*CM*+$('zoom').value;if($('follow').checked&&(x>roll.scrollLeft+roll.clientWidth-GUT-80||x<roll.scrollLeft))roll.scrollLeft=x-60;
@@ -533,6 +562,11 @@ function pushHist(){hist.push({src:srcBuf,ops:ops.slice(),j:JSON.stringify({note
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''});
 $('demo').addEventListener('click',()=>{stop();demo()});
 $('play').addEventListener('click',play);
+$('srcN').addEventListener('click',()=>{setSrc('notes');status('Du hörst jetzt die erkannten und gemalten Noten.')});
+$('srcA').addEventListener('click',()=>{if(!srcBuf){status('Hier ist gerade keine Aufnahme geladen. Wähle die WAV oder MP3 aus, deine Bearbeitung bleibt erhalten.');$('file2').click();return}setSrc('audio');status('Du hörst jetzt deine Aufnahme'+(S.notes.some(n=>n.m)?', die gemalten Töne klingen dazu.':'.'))});
+$('mix').addEventListener('change',()=>{if(playing){stop();play()}});
+$('file2').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop();try{await attach(f.name,await f.arrayBuffer())}catch(x){status(`Konnte <b>${esc(f.name)}</b> nicht lesen: ${esc(x.message||x)}`)}});
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='a'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest('input,select,textarea'))$(listen==='audio'?'srcN':'srcA').click()});
 $('zoom').addEventListener('change',draw);
 ['vNotes','vTop','vBot','vCh'].forEach(id=>$(id).addEventListener('change',draw));
 $('names').addEventListener('change',()=>{try{localStorage.setItem('zeitraster-names',$('names').value)}catch(e){}draw()});
@@ -540,14 +574,14 @@ $('win').addEventListener('change',()=>{S.win=$('win').value;if(S.win==='beat'&&
 $('recalc').addEventListener('click',()=>{pushHist();S.chords=detectChords();draw();persist();status('Akkorde neu berechnet. „Rückgängig“ holt deine Änderungen zurück.')});
 $('undo').addEventListener('click',()=>{if(!hist.length)return;stop();const h=hist.pop();Object.assign(S,JSON.parse(h.j));if(h.src!==srcBuf){srcBuf=h.src;rendered.clear()}if(h.src!==null&&(audioBuf===null||JSON.stringify(ops)!==JSON.stringify(h.ops))){ops=h.ops;renderAudio()}else{ops=h.ops;if(!h.src)setAudio(null)}$('undo').disabled=!hist.length;analyse(true);draw();persist()});
 $('key').addEventListener('change',()=>{const i=+$('key').value;S.key={pc:i%12,mode:i<12?'maj':'min'};draw();persist()});
-$('tb').addEventListener('change',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const r=parseChord(e.target.value);if(!r)return;pushHist();const c=S.chords[i];delete c.raw;Object.assign(c,{root:null,q:'',bass:null},r);draw();persist();
+$('tb').addEventListener('change',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const r=parseChord(e.target.value);if(!r)return;pushHist();const c=S.chords[i];delete c.raw;c.man=true;Object.assign(c,{root:null,q:'',bass:null},r);draw();persist();
   status(r.raw!=null?`„${esc(r.raw)}“ als freier Text übernommen (keine Stufe berechenbar).`:`Akkord bei ${c.s.toFixed(2)} s geändert.`)});
 $('tb').addEventListener('focusin',e=>{const tr=e.target.closest('tr');document.querySelectorAll('#tb tr.cur').forEach(r=>r.classList.remove('cur'));if(tr){tr.classList.add('cur');pos=S.chords[+tr.dataset.i].s;movePh()}});
 $('main').addEventListener('click',e=>{if(tool!=='view')return;const g=e.target.closest('.chordbox');if(g){const inp=document.querySelector(`#tb input[data-i="${g.dataset.i}"]`);if(inp){inp.focus();inp.select();inp.scrollIntoView({block:'nearest'})}return}
   const r=$('main').getBoundingClientRect();pos=Math.max(0,(e.clientX-r.left)/(CM*+$('zoom').value));movePh();if(playing){stop();play()}});
 $('sProj').addEventListener('click',()=>save(fname('.json'),JSON.stringify(project())));
 $('sCsv').addEventListener('click',()=>save(fname(' Akkorde.csv'),csv()));
-$('sWav').addEventListener('click',()=>{if(rendering){status('Die Aufnahme wird noch verwandelt, einen Moment …');return}if(!audioBuf){status('Keine Aufnahme geladen. Öffne zuerst eine WAV oder MP3.');return}save(fname(ops.length?' verwandelt.wav':' Kopie.wav'),Klang.wav(audioBuf))});
+$('sWav').addEventListener('click',()=>exportWav().catch(e=>status('Export fehlgeschlagen: '+esc(e.message||e))));
 $('sSvg').addEventListener('click',()=>save(fname(' 1zu1.svg'),exportSvg()));
 $('sMidi').addEventListener('click',()=>{try{const mid=buildMidi();const readme='Zeitraster – Export für MuseScore\n\nAnalyse.musicxml: Oberstimme, Unterstimme und Akkorde mit Akkordsymbolen, auf Sechzehntel gerundet. In MuseScore: Datei > Öffnen.\nAnalyse.mid: zeitgenau, Spuren: 1 Alle Noten, 2 Oberstimme, 3 Unterstimme, 4 Akkorde (Grundstellung, Bass eine Oktave tiefer).\nAkkordnamen stehen als Marker in der Datei.\n'+(S.src==='midi'&&S.tempos.length?'Tempo: wie in der Originaldatei.\n':'Tempo: 60 BPM, eine Viertel = 1 Sekunde = 1 cm in der Grafik.\n');
   save(fname(' MuseScore.zip'),zip([{name:'Analyse.musicxml',data:buildXml()},{name:'Analyse.mid',data:mid},{name:'Akkorde.csv',data:csv()},{name:'LIESMICH.txt',data:readme}]))}catch(e){status('Export fehlgeschlagen: '+esc(e.message||e))}});
@@ -555,45 +589,63 @@ $('sMidi').addEventListener('click',()=>{try{const mid=buildMidi();const readme=
 /* ---------- Zeichnen & Bearbeiten ---------- */
 let tool='view',drag=null,rafP=0;const M=$('main');
 function selectTool(t){tool=t;document.querySelectorAll('#tools [data-t]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.t===t)));M.classList.toggle('edit',t!=='view');M.classList.toggle('erase',t==='erase');
-  status({view:'Ansehen: in die Zeitleiste klicken setzt die Abspielposition, Akkord anklicken zum Umbenennen.',top:'<b>Rot malen:</b> mit gedrückter Maus über die Zeitleiste fahren – die Oberstimme wird an dieser Stelle neu gezeichnet.',bot:'<b>Blau malen:</b> mit gedrückter Maus fahren – die Unterstimme wird an dieser Stelle neu gezeichnet.',note:'<b>Grau: Noten:</b> auf leere Stelle klicken oder ziehen = neue Note. Note ziehen = verschieben, am rechten Ende ziehen = Länge ändern.',erase:'<b>Radieren:</b> über Noten oder Linien fahren, um sie zu löschen.'}[t])}
+  status({view:'Ansehen: in die Zeitleiste klicken setzt die Abspielposition, Akkord anklicken zum Umbenennen.',top:'<b>Rot malen:</b> mit gedrückter Maus über die Zeitleiste fahren – die Oberstimme wird an dieser Stelle neu gezeichnet und ersetzt die alten Töne.',bot:'<b>Blau malen:</b> mit gedrückter Maus fahren – die Unterstimme wird an dieser Stelle neu gezeichnet.',note:'<b>Grau: Noten:</b> auf leere Stelle klicken oder ziehen = neue Note. Note ziehen = verschieben, am rechten Ende ziehen = Länge ändern.',erase:'<b>Radieren:</b> über Noten oder Linien fahren, um sie zu löschen.'}[t])}
 document.querySelectorAll('#tools [data-t]').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.t)));
 const snapV=()=>+$('snap').value,sn=t=>{const v=snapV();return v?Math.round(t/v)*v:t};
 function at(e){const r=M.getBoundingClientRect(),G=geom(+$('zoom').value),x=e.clientX-r.left,y=e.clientY-r.top;
   return{t:Math.max(0,x/G.px),p:Math.max(S.minP,Math.min(S.maxP,S.maxP-Math.floor((y-G.top)/G.sh))),G,ok:y>=G.top-4&&y<=G.top+G.ph+4}}
 function soon(){if(rafP)return;rafP=requestAnimationFrame(()=>{rafP=0;drawRoll()})}
-function cutRange(list,a,b){const o=[];for(const x of list){if(x.e<=a||x.s>=b){o.push(x);continue}if(x.s<a)o.push({s:x.s,e:a,p:x.p});if(x.e>b)o.push({s:b,e:x.e,p:x.p})}return o}
+function cutRange(list,a,b){const o=[];for(const x of list){if(x.e<=a||x.s>=b){o.push(x);continue}if(x.s<a)o.push({...x,e:a});if(x.e>b)o.push({...x,s:b})}return o}
 function mergeSeg(list){const o=[];for(const x of [...list].sort((a,b)=>a.s-b.s)){const l=o[o.length-1];if(l&&l.p===x.p&&x.s-l.e<0.001)l.e=Math.max(l.e,x.e);else o.push({...x})}return o}
 function draftPath(){const G=geom(+$('zoom').value);drag.el.setAttribute('d',drag.pts.map((q,i)=>(i?'L':'M')+(q.t*G.px).toFixed(1)+' '+(G.top+(S.maxP-q.p)*G.sh+G.sh/2).toFixed(1)).join(''))}
+function cutNotes(a,b,hit){const o=[];for(const n of S.notes){const e=n.s+n.d;if(e<=a||n.s>=b||!hit(n)){o.push(n);continue}if(a-n.s>0.03)o.push({...n,d:a-n.s});if(e-b>0.03)o.push({...n,s:b,d:e-b})}S.notes=o}
+// Linienstücke, zu denen es noch keinen Ton gibt, werden zu gemalten Noten
+function linesToNotes(list){for(const x of list){let free=[{s:x.s,e:x.e,p:x.p}];for(const n of S.notes)if(n.p===x.p)free=cutRange(free,n.s,n.s+n.d);for(const f of free)if(f.e-f.s>0.03)S.notes.push({s:f.s,d:f.e-f.s,p:f.p,v:0.8,m:1})}}
+// Akkorde nur dort neu bestimmen, wo sich Töne geändert haben; von Hand benannte bleiben
+function rechord(a,b){
+  const own=c=>c.man||c.raw!=null,t=S.chords.filter(c=>c.e>a+1e-6&&c.s<b-1e-6&&!own(c));for(const c of t){a=Math.min(a,c.s);b=Math.max(b,c.e)}
+  let fresh=detectChords().filter(c=>c.e>a+1e-6&&c.s<b-1e-6).map(c=>({...c,s:Math.max(c.s,a),e:Math.min(c.e,b)}));for(const c of S.chords)if(own(c))fresh=cutRange(fresh.map(x=>x),c.s,c.e);
+  const keep=S.chords.filter(c=>!t.includes(c)),m=[];
+  for(const c of [...keep,...fresh].filter(c=>c.e-c.s>0.01).sort((x,y)=>x.s-y.s)){const l=m[m.length-1];if(l&&!own(l)&&!own(c)&&l.root===c.root&&l.q===c.q&&l.bass===c.bass&&Math.abs(l.e-c.s)<0.001)l.e=c.e;else m.push(c)}
+  S.chords=m}
 function penCommit(v,pts){
   const res=snapV()||0.05,bins=new Map(),B=t=>Math.floor(t/res+1e-6);
   bins.set(B(pts[0].t),pts[0].p);
   if(pts.length===1){const k=B(pts[0].t),n=Math.max(1,Math.round(0.25/res));for(let i=1;i<n;i++)bins.set(k+i,pts[0].p)}
   for(let i=1;i<pts.length;i++){const a=B(pts[i-1].t),b=B(pts[i].t);for(let k=Math.min(a,b);k<=Math.max(a,b);k++)if(k!==a||!bins.has(k))bins.set(k,pts[i].p)}
   const ks=[...bins.keys()].sort((a,b)=>a-b),neu=ks.map(k=>({s:k*res,e:(k+1)*res,p:bins.get(k)}));
-  S[v]=mergeSeg([...cutRange(S[v],ks[0]*res,(ks[ks.length-1]+1)*res),...neu]);S.man[v]=true;
+  const a=ks[0]*res,b=(ks[ks.length-1]+1)*res;
+  // Die alte Stimme verstummt an dieser Stelle, die gemalten Töne treten an ihre Stelle
+  const other=S[v==='top'?'bot':'top'];
+  for(const x of S[v]){const s0=Math.max(a,x.s),e0=Math.min(b,x.e);if(e0>s0&&!other.some(y=>y.p===x.p&&y.e>s0&&y.s<e0))cutNotes(s0,e0,n=>n.p===x.p)}
+  const seg=mergeSeg(neu);for(const x of seg){cutNotes(x.s,x.e,n=>n.p===x.p);S.notes.push({s:x.s,d:x.e-x.s,p:x.p,v:0.8,m:1})}
+  S[v]=mergeSeg([...cutRange(S[v],a,b),...neu]);S.man[v]=true;return[a,b];
 }
-function eraseAt(q){const tol=6/q.G.px;let ch=false;const n0=S.notes.length;
-  S.notes=S.notes.filter(n=>!(n.p===q.p&&q.t>=n.s-tol&&q.t<=n.s+n.d+tol));if(S.notes.length!==n0)ch=true;
-  for(const v of['top','bot'])if(S[v].some(x=>q.t>=x.s-tol&&q.t<=x.e+tol&&Math.abs(x.p-q.p)<=1)){S[v]=cutRange(S[v],q.t-tol,q.t+tol);S.man[v]=true;ch=true}
+function eraseAt(q){const tol=6/q.G.px;let ch=false;
+  const span2=(a,b)=>{drag.a=Math.min(drag.a??a,a);drag.b=Math.max(drag.b??b,b)};
+  const gone=S.notes.filter(n=>n.p===q.p&&q.t>=n.s-tol&&q.t<=n.s+n.d+tol);
+  if(gone.length){ch=true;S.notes=S.notes.filter(n=>!gone.includes(n));for(const n of gone){span2(n.s,n.s+n.d);for(const v of['top','bot'])if(S.man[v])S[v]=S[v].flatMap(x=>x.p===n.p?cutRange([x],n.s,n.s+n.d):[x])}}
+  for(const v of['top','bot'])if(S[v].some(x=>q.t>=x.s-tol&&q.t<=x.e+tol&&Math.abs(x.p-q.p)<=1)){for(const x of S[v])if(q.t>=x.s-tol&&q.t<=x.e+tol){cutNotes(q.t-tol,q.t+tol,n=>n.p===x.p);span2(q.t-tol,q.t+tol)}S[v]=cutRange(S[v],q.t-tol,q.t+tol);S.man[v]=true;ch=true}
   if(ch)soon()}
 M.addEventListener('pointerdown',e=>{if(tool==='view'||e.button>0)return;const q=at(e);if(!q.ok)return;e.preventDefault();stop();
   try{M.setPointerCapture(e.pointerId)}catch(_){}pushHist();
-  if(tool==='top'||tool==='bot'){const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('fill','none');el.setAttribute('stroke',colors(true)[tool]);el.setAttribute('stroke-width','4');el.setAttribute('stroke-linejoin','round');el.setAttribute('stroke-linecap','round');el.setAttribute('opacity','.75');M.querySelector('svg').append(el);drag={k:'pen',v:tool,pts:[q],el};draftPath()}
+  if(tool==='top'||tool==='bot'){const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('fill','none');el.setAttribute('stroke',colors(true)[tool]);el.setAttribute('stroke-width','4');el.setAttribute('stroke-linejoin','round');el.setAttribute('stroke-linecap','round');el.setAttribute('opacity','.75');M.querySelector('svg').append(el);drag={k:'pen',v:tool,pts:[q],el};blip(q.p);draftPath()}
   else if(tool==='note'){const i=S.notes.findIndex(n=>n.p===q.p&&q.t>=n.s-2/q.G.px&&q.t<=n.s+n.d+2/q.G.px);
     if(i>=0){const n=S.notes[i];drag={k:(n.s+n.d-q.t)*q.G.px<8?'resize':'move',n,o:{...n},t0:q.t,p0:q.p}}
     else{const v=snapV(),n={s:v?Math.floor(q.t/v)*v:q.t,d:v||0.5,p:q.p,v:0.75};S.notes.push(n);drag={k:'create',n};soon()}}
   else{drag={k:'erase'};eraseAt(q)}});
 M.addEventListener('pointermove',e=>{if(!drag)return;const q=at(e),d=drag,n=d.n,mn=snapV()||0.05;
-  if(d.k==='pen'){const l=d.pts[d.pts.length-1];if(Math.abs(l.t-q.t)*q.G.px>1.5||l.p!==q.p){d.pts.push(q);draftPath()}}
+  if(d.k==='pen'){const l=d.pts[d.pts.length-1];if(Math.abs(l.t-q.t)*q.G.px>1.5||l.p!==q.p){if(l.p!==q.p)blip(q.p);d.pts.push(q);draftPath()}}
   else if(d.k==='erase')eraseAt(q);
   else if(d.k==='create'){n.d=Math.max(mn,sn(q.t)-n.s);soon()}
   else if(d.k==='resize'){n.d=Math.max(mn,sn(q.t)-n.s);soon()}
   else if(d.k==='move'){n.s=Math.max(0,sn(d.o.s+q.t-d.t0));n.p=Math.max(0,Math.min(127,d.o.p+q.p-d.p0));soon()}});
-const endDrag=()=>{if(!drag)return;const d=drag;drag=null;if(d.k==='pen')penCommit(d.v,d.pts);S.notes.sort((a,b)=>a.s-b.s||a.p-b.p);analyse(true);draw();persist()};
+const endDrag=()=>{if(!drag)return;const d=drag;drag=null;let rg=null;if(d.k==='pen')rg=penCommit(d.v,d.pts);else if(d.n){d.n.m=1;if(d.o)for(const v of['top','bot'])if(S.man[v]&&S[v].some(x=>x.p===d.o.p&&x.e>d.o.s&&x.s<d.o.s+d.o.d)){const e=d.n.s+d.n.d;S[v]=mergeSeg([...cutRange(S[v].flatMap(x=>x.p===d.o.p?cutRange([x],d.o.s,d.o.s+d.o.d):[x]),d.n.s,e),{s:d.n.s,e,p:d.n.p}])}const x=d.o||d.n;rg=[Math.min(x.s,d.n.s),Math.max(x.s+x.d,d.n.s+d.n.d)]}else if(d.a!=null)rg=[d.a,d.b];if(rg)rechord(rg[0],rg[1]);S.notes.sort((a,b)=>a.s-b.s||a.p-b.p);analyse(true);draw();persist();
+  if(d.k==='pen')status(`${d.v==='top'?'Oberstimme':'Unterstimme'} ab ${rg[0].toFixed(2)} s ersetzt: Die gemalten Töne sind jetzt echte Noten, die Akkorde darunter sind neu bestimmt.`+(srcBuf?' In der Aufnahme klingen sie mit „+ Gemaltes“ dazu.':''))};
 M.addEventListener('pointerup',endDrag);M.addEventListener('pointercancel',endDrag);
 $('resetLines').addEventListener('click',()=>{pushHist();S.man={top:false,bot:false};analyse(true);draw();persist();status('Rote und blaue Linie neu aus den grauen Noten berechnet.')});
 $('voice').addEventListener('change',()=>{pushHist();S.guided=$('voice').value==='1';S.man={top:false,bot:false};analyse(true);draw();persist();status(S.guided?'Rot und Blau folgen den angeschlagenen Tönen, Pausen bleiben Pausen. Gemalte Linien holst du mit ↶ zurück.':'Rot ist immer der höchste, Blau immer der tiefste Ton. Gemalte Linien holst du mit ↶ zurück.')});
-$('blank').addEventListener('click',()=>{stop();pushHist();setAudio(null);
+$('blank').addEventListener('click',()=>{stop();pushHist();setAudio(null);P0rec='';
   S={...S,name:'Neues Blatt',src:'sketch',notes:[],top:[],bot:[],chords:[],beats:[],tempos:[],ppq:480,ts:[4,4],key:{pc:0,mode:'maj'},man:{top:false,bot:false},len:30,win:'1'};
   $('win').value='1';pos=0;analyse(false);draw();persist();selectTool('note');
   status('Leeres Blatt, 30 Sekunden. Setze graue Noten oder male mit Rot und Blau. Die Zeitleiste wächst mit, wenn du am Ende weitermalst.')});
@@ -617,7 +669,7 @@ function transform(o){
   const inR=x=>x.s>=a-1e-6&&x.s<b-1e-6,after=x=>x.s>=b-1e-6,mv=x=>({...x,s:x.s+shift,...(x.e!=null?{e:x.e+shift}:{})});
   // Noten
   const sel=S.notes.filter(inR),before=S.notes.filter(n=>n.s<a-1e-6),aft=S.notes.filter(after);
-  const nn=sel.map(n=>{const[s2,e2]=T(n.s,Math.min(n.s+n.d,b));return{s:s2,d:e2-s2,p:P(n.p),v:n.v}});
+  const nn=sel.map(n=>{const[s2,e2]=T(n.s,Math.min(n.s+n.d,b));return{s:s2,d:e2-s2,p:P(n.p),v:n.v,...(n.m?{m:1}:{})}});
   S.notes=(app?[...S.notes,...nn]:[...before,...nn,...aft.map(mv)]).sort((x,y)=>x.s-y.s||x.p-y.p);
   // Linien (bei Spiegelung tauschen Ober- und Unterstimme die Rollen)
   if(S.man.top||S.man.bot){
@@ -641,8 +693,8 @@ function transform(o){
   draw();persist();
   status(`<b>${esc(o.name)}</b> von ${a.toFixed(2)} bis ${b.toFixed(2)} s ${app?'als Kopie hinten angehängt':'angewendet'}.`);
   if(srcBuf){
-    if(k===1){const msg=$('status').innerHTML+' Die Aufnahme ist mit verwandelt.';ops=[...ops,{a,b,na,retro,tr,f,app,end:!app&&b>=oldDur-0.02}];$('hear').value='orig';status($('status').innerHTML+' Die Aufnahme wird mit verwandelt …');renderAudio(msg)}
-    else{$('hear').value='all';status($('status').innerHTML+' Die Aufnahme bleibt hier unverändert, zu hören sind die verwandelten Noten.')}}
+    if(k===1){const msg=$('status').innerHTML+' Die Aufnahme ist mit verwandelt.';ops=[...ops,{a,b,na,retro,tr,f,app,end:!app&&b>=oldDur-0.02}];setSrc('audio');status($('status').innerHTML+' Die Aufnahme wird mit verwandelt …');renderAudio(msg)}
+    else{setSrc('notes');status($('status').innerHTML+' Die Aufnahme bleibt hier unverändert, zu hören sind die verwandelten Noten.')}}
 }
 $('tfR').addEventListener('click',()=>transform({retro:true,name:'Krebs'}));
 $('tfI').addEventListener('click',()=>transform({k:-1,name:'Umkehrung (Achse '+noteName(+$('tfAx').value)+')'}));
@@ -657,7 +709,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 try{const n=localStorage.getItem('zeitraster-names');if(n)$('names').value=n}catch(e){}
-let restored=false;try{const P=JSON.parse(localStorage.getItem('zeitraster-last')||'null');if(P&&P.app==='zeitraster'&&P.notes&&P.notes.length){loadProject(P);restored=true;status(`Letzte Analyse <b>${esc(S.name)}</b> wiederhergestellt.`)}}catch(e){}
+let restored=false;try{const P=JSON.parse(localStorage.getItem('zeitraster-last')||'null');if(P&&P.app==='zeitraster'&&P.notes&&P.notes.length){loadProject(P);restored=true;status(`Letzte Analyse <b>${esc(S.name)}</b> wiederhergestellt.`);
+  if(P.rec)lastRec().then(async x=>{if(!x||x.name!==P.rec||srcBuf||S.name!==(P.name||''))return;try{await attach(x.name,x.buf,true);status(`<b>${esc(S.name)}</b> ist wieder da, mit Aufnahme und Bearbeitung.`)}catch(e){}})}}catch(e){}
 if(!restored)demo();
 function appIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
   g.fillStyle='#fff';g.beginPath();g.roundRect(8,8,240,240,52);g.fill();g.save();g.clip();
