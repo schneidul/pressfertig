@@ -8,7 +8,9 @@
     return btoa(s);
   };
   let testDir = null;
+  let saved = null;
   const downloads = { save: async ({ filename, data }) => {
+    saved = data;
     const ok = await call({ cmd: 'save', name: filename, data: await b64(data), dir: testDir });
     if (!ok) throw { code: 'declined' };
   } };
@@ -46,6 +48,19 @@
       give(wav()); await until(() => /Noten erkannt|Konnte/.test(stat()), 180, 'Tonhöhen-Erkennung');
       ok(/Noten erkannt/.test(stat()), 'WAV: ' + stat());
       const ch = [...$('tb').querySelectorAll('input')].map(i => i.value); ok(ch.some(c => /^C/.test(c)) && ch.some(c => /^G/.test(c)), 'Akkorde: ' + ch.join(' '));
+      // Aufnahme verwandeln: Original C-Dur dann G-Dur
+      const kl = async () => { $('status').textContent = ''; $('sWav').click(); await until(() => stat(), 20, 'WAV'); const c = new OfflineAudioContext(1, 1, 44100); return c.decodeAudioData(saved.buffer.slice(0)); };
+      const pegel = (b, f, t) => { const d = b.getChannelData(0), sr = b.sampleRate, n = Math.floor(0.4 * sr), o = Math.floor(t * sr); let c = 0, q = 0; for (let i = 0; i < n; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n), x = d[o + i] * w; c += x * Math.cos(2 * Math.PI * f * i / sr); q += x * Math.sin(2 * Math.PI * f * i / sr); } return Math.hypot(c, q) / n; };
+      const hz = p => 440 * 2 ** ((p - 69) / 12), fertig = () => until(() => /mit verwandelt\./.test(stat()), 60, 'Aufnahme verwandeln');
+      if (testDir) {
+        const o = await kl(); ok(pegel(o, hz(48), .2) > 5 * pegel(o, hz(43), .2), 'Aufnahme sichern');
+        $('tfR').click(); await fertig(); let w = await kl(); ok(pegel(w, hz(43), .2) > 5 * pegel(w, hz(48), .2) && pegel(w, hz(48), 1.3) > 5 * pegel(w, hz(43), 1.3), 'Aufnahme: Krebs'); $('undo').click(); await wait(300);
+        $('tfTr').click(); await fertig(); w = await kl(); ok(Math.abs(w.duration - o.duration) < .05 && pegel(w, hz(55), .2) > .5 * pegel(o, hz(48), .2) && pegel(w, hz(55), .2) > 5 * pegel(w, hz(48), .2), 'Aufnahme: Quinte höher, gleich lang'); $('undo').click(); await wait(300);
+        $('tfAug').click(); await fertig(); w = await kl(); ok(Math.abs(w.duration - 2 * o.duration) < .1 && pegel(w, hz(48), .8) > .3 * pegel(o, hz(48), .4) && pegel(w, hz(43), 2.6) > 5 * pegel(w, hz(48), 2.6), 'Aufnahme: doppelt so lang, Tonhöhe bleibt (' + w.duration.toFixed(2) + ' s)');
+        $('tfAug').click(); await fertig(); w = await kl(); ok(Math.abs(w.duration - 4 * o.duration) < .2, 'Zweimal gedehnt (' + w.duration.toFixed(2) + ' s)');
+        const z = $('zoom'); z.value = '4'; z.dispatchEvent(new Event('change')); $('nEnd').click(); await wait(1200); const e = $('roll').scrollLeft; $('nHome').click(); await wait(1200); ok(e > 50 && $('roll').scrollLeft < 2, 'Zum Ende und zum Anfang'); z.value = '1'; z.dispatchEvent(new Event('change'));
+        $('undo').click(); await wait(300); $('undo').click(); await wait(300);
+      }
       if (testDir) {
         for (const id of ['sProj', 'sMidi', 'sCsv', 'sSvg']) { $('status').textContent = ''; $(id).click(); await until(() => stat(), 20, id); ok(/gespeichert/.test(stat()), stat()); }
         await call({ cmd: 'snapshot', path: testDir + '/bild.png' });
