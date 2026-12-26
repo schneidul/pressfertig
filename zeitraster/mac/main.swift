@@ -67,6 +67,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 if let t = img?.tiffRepresentation, let b = NSBitmapImageRep(data: t), let d = b.representation(using: .png, properties: [:]) { try? d.write(to: URL(fileURLWithPath: path)) }
                 reply(nil, e?.localizedDescription)
             }
+        case "menu":
+            guard testDir != nil else { reply(nil, "Nur im Selbsttest"); return }
+            switch o["item"] as? String { case "copy": copyPart(nil); case "cut": cutPart(nil); default: pastePart(nil) }
+            reply(true, nil)
         case "finish":
             guard let t = testDir else { reply(nil, "Nur im Selbsttest"); return }
             let s = o["text"] as? String ?? ""
@@ -89,6 +93,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func openFile(_ s: Any?) { emit("open") }
     @objc func saveProject(_ s: Any?) { emit("save") }
 
+    // Bearbeiten-Menü: erst die Zeitleiste fragen; in Textfeldern und Dialogen gilt das normale Verhalten.
+    private func edit(_ what: String, _ native: Selector) {
+        guard NSApp.keyWindow === window || testDir != nil, window.attachedSheet == nil else { NSApp.sendAction(native, to: nil, from: nil); return }
+        web.evaluateJavaScript("window.zrEdit ? window.zrEdit('\(what)') : false") { r, _ in
+            if (r as? Bool) != true { NSApp.sendAction(native, to: nil, from: nil) }
+        }
+    }
+    @objc func cutPart(_ s: Any?) { edit("cut", #selector(NSText.cut(_:))) }
+    @objc func copyPart(_ s: Any?) { edit("copy", #selector(NSText.copy(_:))) }
+    @objc func pastePart(_ s: Any?) { edit("paste", #selector(NSText.paste(_:))) }
+
     private func buildMenu() {
         let main = NSMenu()
         func sub(_ t: String) -> NSMenu { let i = NSMenuItem(), m = NSMenu(title: t); i.submenu = m; main.addItem(i); return m }
@@ -101,9 +116,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         f.addItem(withTitle: "Öffnen …", action: #selector(openFile(_:)), keyEquivalent: "o").target = self
         f.addItem(withTitle: "Projekt sichern …", action: #selector(saveProject(_:)), keyEquivalent: "s").target = self
         let e = sub("Bearbeiten") // ⌘Z behandelt die Oberfläche selbst
-        e.addItem(withTitle: "Ausschneiden", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        e.addItem(withTitle: "Kopieren", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        e.addItem(withTitle: "Einsetzen", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        e.addItem(withTitle: "Ausschneiden", action: #selector(cutPart(_:)), keyEquivalent: "x").target = self
+        e.addItem(withTitle: "Kopieren", action: #selector(copyPart(_:)), keyEquivalent: "c").target = self
+        e.addItem(withTitle: "Einsetzen", action: #selector(pastePart(_:)), keyEquivalent: "v").target = self
         e.addItem(withTitle: "Alles auswählen", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         let w = sub("Fenster")
         w.addItem(withTitle: "Im Dock ablegen", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")

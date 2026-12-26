@@ -45,6 +45,15 @@
       ok(/C-Dur/.test(facts()), 'Beispiel: Tonart C-Dur');
       await document.fonts.ready; ok(document.fonts.check('700 16px Archivo'), 'Schrift liegt in der App');
       const n0 = $('tb').rows.length; $('tfR').click(); await wait(200); ok(/Krebs/.test(stat()), 'Krebs'); $('undo').click(); ok($('tb').rows.length === n0, 'Rückgängig');
+      // Bereich aufziehen, kopieren, einfügen, ausschneiden
+      const noten = () => +/Noten(\d+)/.exec(facts())[1], kurz = k => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, metaKey: true, bubbles: true, cancelable: true }));
+      const zieh2 = (t, x) => { const r = $('main').querySelector('svg').getBoundingClientRect(); $('main').dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: 0, pointerId: 70, pointerType: 'mouse', clientX: r.left + x * 37.7953 * 2 ** +$('zoomX').value, clientY: r.top + 80 })); };
+      $('nHome').click(); zieh2('pointerdown', 1); zieh2('pointermove', 2); zieh2('pointermove', 3); zieh2('pointerup', 3);
+      ok(+$('tfA').value === 1 && +$('tfB').value === 3 && !document.querySelector('.sel').hidden, 'Bereich aufziehen: ' + $('tfA').value + ' bis ' + $('tfB').value + ' s');
+      const v0 = noten(); if (native) { await call({ cmd: 'menu', item: 'copy' }); await wait(300); } else kurz('c'); ok(/kopiert \(10 Noten/.test(stat()), 'Kopieren: ' + stat());
+      $('nEnd').click(); if (native) { await call({ cmd: 'menu', item: 'paste' }); await wait(300); } else kurz('v'); ok(noten() === v0 + 10 && /9,00 bis 11,00/.test(stat()), 'Einfügen: ' + noten() + ' Noten, ' + stat());
+      await wait(200); kurz('v'); ok(noten() === v0 + 20, 'Noch einmal einfügen'); await wait(200); kurz('x'); ok(noten() === v0 + 10 && /ausgeschnitten/.test(stat()), 'Ausschneiden');
+      for (let i = 0; i < 3; i++) $('undo').click(); ok(noten() === v0, 'Alles rückgängig'); $('tfAll').click();
       give(wav()); await until(() => /Noten erkannt|Konnte/.test(stat()), 180, 'Tonhöhen-Erkennung');
       ok(/Noten erkannt/.test(stat()), 'WAV: ' + stat());
       const ch = [...$('tb').querySelectorAll('input')].map(i => i.value); ok(ch.some(c => /^C/.test(c)) && ch.some(c => /^G/.test(c)), 'Akkorde: ' + ch.join(' '));
@@ -58,7 +67,7 @@
         $('tfTr').click(); await fertig(); w = await kl(); ok(Math.abs(w.duration - o.duration) < .05 && pegel(w, hz(55), .2) > .5 * pegel(o, hz(48), .2) && pegel(w, hz(55), .2) > 5 * pegel(w, hz(48), .2), 'Aufnahme: Quinte höher, gleich lang'); $('undo').click(); await wait(300);
         $('tfAug').click(); await fertig(); w = await kl(); ok(Math.abs(w.duration - 2 * o.duration) < .1 && pegel(w, hz(48), .8) > .3 * pegel(o, hz(48), .4) && pegel(w, hz(43), 2.6) > 5 * pegel(w, hz(48), 2.6), 'Aufnahme: doppelt so lang, Tonhöhe bleibt (' + w.duration.toFixed(2) + ' s)');
         $('tfAug').click(); await fertig(); w = await kl(); ok(Math.abs(w.duration - 4 * o.duration) < .2, 'Zweimal gedehnt (' + w.duration.toFixed(2) + ' s)');
-        const z = $('zoom'); z.value = '4'; z.dispatchEvent(new Event('change')); $('nEnd').click(); await wait(1200); const e = $('roll').scrollLeft; $('nHome').click(); await wait(1200); ok(e > 50 && $('roll').scrollLeft < 2, 'Zum Ende und zum Anfang'); z.value = '1'; z.dispatchEvent(new Event('change'));
+        const z = $('zoomX'), zoom = v => { z.value = v; z.dispatchEvent(new Event('input')); }; zoom('2'); await wait(200); $('nEnd').click(); await wait(1200); const e = $('roll').scrollLeft; $('nHome').click(); await wait(1200); ok(e > 50 && $('roll').scrollLeft < 2, 'Zum Ende und zum Anfang'); zoom('0'); await wait(200);
         $('undo').click(); await wait(300); $('undo').click(); await wait(300);
         // Malen: H statt C oben, muss Akkord, Noten und Klang ändern
         const laut = pegel(await kl(), hz(71), .3), svg = () => $('main').querySelector('svg').getBoundingClientRect(), cm = 37.7953;
@@ -71,6 +80,18 @@
         ok(/ersetzt/.test(stat()), 'Malen: ' + stat()); const a1 = $('tb').querySelector('input').value; ok(a1 !== 'C', 'Malen ändert den Akkord: C wird ' + a1);
         ok(pegel(await kl(), hz(71), .3) > 4 * laut, 'Gemaltes klingt in der Aufnahme mit');
         $('srcN').click(); await wait(100); const nb = await kl(); ok(pegel(nb, hz(71), .3) > 5 * pegel(nb, hz(72), .3), 'Umschalten auf Noten: gemalter Ton statt altem'); $('srcA').click(); await wait(100); ok($('srcA').getAttribute('aria-pressed') === 'true', 'Zurück zur Aufnahme');
+        // Vierteltöne: C5 +50 Cent im höheren Papier
+        const y2 = $('zoomY'), hoch = v => { y2.value = v; y2.dispatchEvent(new Event('input')); }; $('step').value = '0.5'; $('step').dispatchEvent(new Event('change')); hoch('1.5'); await wait(200);
+        const c6 = [...$('axis').querySelectorAll('text')].find(t => t.textContent === 'C5').getBoundingClientRect(), semi = 0.2 * cm * 2 ** 1.5, R = $('main').getBoundingClientRect();
+        const cy = R.top + +[...$('axis').querySelectorAll('text')].find(t => t.textContent === 'C5').getAttribute('y') - 4 - semi / 2, e2 = (t, x, y) => $('main').dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: 0, pointerId: 78, clientX: svg().left + x * cm, clientY: y }));
+        ok($('axis').textContent.includes('F♯4'), 'Papier höher: alle Halbtöne beschriftet');
+        e2('pointerdown', 1.05, cy); for (let x = 1.1; x < 1.95; x += .05) e2('pointermove', x, cy); const nm = document.querySelector('.tip').textContent; e2('pointerup', 1.95, cy); await wait(300);
+        ok(nm.startsWith('C5 +50 ct'), 'Viertelton malen: ' + nm);
+        $('srcN').click(); await wait(100); const mk = await kl(); ok(pegel(mk, hz(72.5), 1.3) > 5 * pegel(mk, hz(72), 1.3) && pegel(mk, hz(72.5), 1.3) > 5 * pegel(mk, hz(73), 1.3), 'Viertelton klingt genau dazwischen'); $('srcA').click();
+        // Laufstrich ziehen
+        const zieh = (t, x) => (t === 'pointerdown' ? $('ph').querySelector('i') : window).dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: 0, pointerId: 79, clientX: svg().left + x * cm, clientY: R.top + 10 })); $('nHome').click(); await wait(300);
+        zieh('pointerdown', 0); zieh('pointermove', 1.5); const p1 = parseFloat($('ph').style.left) / cm; zieh('pointermove', .5); const p2 = parseFloat($('ph').style.left) / cm; zieh('pointerup', .5); ok(Math.abs(p1 - 1.5) < .05 && Math.abs(p2 - .5) < .05, 'Laufstrich ziehen: ' + p1.toFixed(2) + ' s, zurück auf ' + p2.toFixed(2) + ' s');
+        hoch('0'); $('step').value = '1'; $('step').dispatchEvent(new Event('change')); await wait(200);
         document.querySelector('[data-t=view]').click();
         const rec = await new Promise(r => { const q = indexedDB.open('zeitraster', 1); q.onerror = () => r(null); q.onsuccess = () => { try { const g = q.result.transaction('rec').objectStore('rec').get('last'); g.onsuccess = () => r(g.result); g.onerror = () => r(null); } catch (e) { r(null); } }; }); ok(rec && rec.name === 'Test.wav' && rec.buf.byteLength > 1e5, 'Aufnahme bleibt in der App gespeichert');
       }

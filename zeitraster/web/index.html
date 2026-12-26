@@ -31,7 +31,18 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
 <style>
 .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding-bottom:6px}
 .head p{margin:0;color:var(--mut)}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(4vw,14px);border-block:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:16px;align-items:flex-start;padding:10px max(4vw,14px);border-block:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+.bl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 0}
+.komp{flex:none;width:348px;border:1px solid var(--g2);border-radius:8px;background:var(--bg);padding:0 12px}
+.komp[open]{padding-bottom:10px}.komp:not([open]){width:auto}
+.komp summary{font-weight:700;font-size:15px;line-height:38px;cursor:pointer;color:light-dark(#5e1a2b,#e3a3b1)}
+.komp summary:focus-visible{outline:2px solid var(--bot);outline-offset:2px}
+.kr{display:flex;gap:6px;align-items:center;margin-top:5px}.kr.eng button{padding:0 5px;font-size:13px}.kr button:disabled{opacity:.45;cursor:default}.kr>span{flex:none;width:56px;font-size:13px;color:var(--mut)}.kr em{font-style:normal;font-size:13px;color:var(--mut)}
+.kr button,.kr select,.kr input{min-height:30px;font-size:14px;padding:0 9px}.kr button{flex:1 1 auto;justify-content:center}.kr select{flex:1 1 0}
+.kr input{width:70px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+#tfF{flex:0 0 78px}#tfAug,#tfDim{flex:1 1 0}
+.bl button,.bl label.btn,.bl select{min-height:34px;font-size:14px;padding:0 9px}.bl .chk,.bl .zl{min-height:34px}.bl .grp,.bl{gap:6px 7px}.bl select{max-width:170px}.bar .sep{display:none}
+@media(max-width:1000px){.bar{flex-direction:column;gap:8px}.bl{flex:none;width:100%}.komp[open]{width:100%}.kb{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.komp:not([open]){align-self:flex-end}}
 .bar .grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bar .sep{width:1px;height:28px;background:var(--line);margin:0 4px}
 .bar .lab{font-size:13px;color:var(--mut)}
@@ -48,9 +59,10 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
   <button id="inst" hidden style="margin-left:auto">Als Mac-App installieren</button>
 </header>
 <div class="bar" role="toolbar" aria-label="Werkzeuge">
+  <div class="bl">
   <div class="grp">
     <label class="btn pri">Datei öffnen…<input id="file" type="file" accept=".mid,.midi,.wav,.mp3,.ogg,.flac,.m4a,.aac,.json,audio/*" hidden></label>
-    <span class="seg" role="group" aria-label="Abspielen"><button id="nHome" title="Zum Anfang (Pos1 / fn ←)">⏮ Anfang</button><button id="nPrev" title="Eine Fensterbreite zurück (←)">◀ Zurück</button><button id="play" class="go" title="Abspielen / Stopp (Leertaste)">▶ Abspielen</button><button id="nNext" title="Eine Fensterbreite weiter (→)">Weiter ▶</button><button id="nEnd" title="Zum Ende (Ende / fn →)">Ende ⏭</button></span>
+    <span class="seg" role="group" aria-label="Abspielen"><button id="nHome" title="Zum Anfang (Pos1 / fn ←)">⏮ Anfang</button><button id="nPrev" title="Laufstrich 5 Sekunden zurück (←)">◀ 5 s</button><button id="play" class="go" title="Abspielen / Stopp (Leertaste)">▶ Abspielen</button><button id="nNext" title="Laufstrich 5 Sekunden weiter (→)">5 s ▶</button><button id="nEnd" title="Zum Ende (Ende / fn →)">Ende ⏭</button></span>
     <span class="seg" role="group" aria-label="Was du hörst"><button id="srcA" aria-pressed="false" title="Deine Aufnahme hören (A)">Aufnahme</button><button id="srcN" aria-pressed="true" title="Die erkannten und gemalten Noten hören (A)">Noten</button></span>
     <label class="chk" id="mixL" hidden title="Gemalte Töne zur Aufnahme dazuspielen"><input type="checkbox" id="mix" checked>+ Gemaltes</label>
     <input type="file" id="file2" accept=".wav,.mp3,.ogg,.flac,.m4a,.aac,audio/*" hidden>
@@ -61,7 +73,7 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
     <label class="chk" title="Die Ansicht läuft beim Abspielen mit"><input type="checkbox" id="follow" checked>Mitlaufen</label>
   </div>
   <div class="grp">
-    <span class="lab">Zoom</span><select id="zoom" aria-label="Zoom"><option value="0.25">25 %</option><option value="0.5">50 %</option><option value="1" selected>100 % (1 s = 1 cm)</option><option value="2">200 %</option><option value="4">400 %</option></select>
+    <span class="lab">Papier</span><label class="zl" title="Breite: Zeit dehnen oder stauchen">↔ <input type="range" id="zoomX" min="-3.5" max="3" step="0.05" value="0" aria-label="Papier breiter oder schmaler"></label><label class="zl" title="Höhe: Töne weiter auseinander oder enger">↕ <input type="range" id="zoomY" min="-1" max="2.5" step="0.05" value="0" aria-label="Papier höher oder flacher"></label><button id="zoom1" title="Zurück zum Maßstab 1 s = 1 cm">1 s = 1 cm</button>
     <span class="lab">Akkordraster</span><select id="win" aria-label="Akkordraster"><option value="beat">Schlag (MIDI)</option><option value="onset">jeder Einsatz</option><option value="0.25">0,25 s</option><option value="0.5">0,5 s</option><option value="1">1 s</option><option value="2">2 s</option></select>
     <select id="names" aria-label="Notennamen"><option value="de">deutsch (H, B)</option><option value="en">international (B, Bb)</option></select>
   </div>
@@ -74,18 +86,32 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
   </div>
   <span class="sep"></span>
   <div class="grp" id="tools" role="group" aria-label="Zeichenwerkzeuge">
-    <button data-t="view" aria-pressed="true">Ansehen</button>
+    <button data-t="view" aria-pressed="true" title="Klicken setzt den Laufstrich, Ziehen wählt einen Bereich aus">Ansehen</button>
     <button data-t="top" aria-pressed="false"><span class="sw" style="background:var(--top)"></span>Rot malen</button>
     <button data-t="bot" aria-pressed="false"><span class="sw" style="background:var(--bot)"></span>Blau malen</button>
     <button data-t="note" aria-pressed="false"><span class="sw" style="background:var(--note);height:8px"></span>Grau: Noten</button>
     <button data-t="erase" aria-pressed="false">Radieren</button>
     <span class="lab">Raster</span><select id="snap" aria-label="Einrasten"><option value="0">frei</option><option value="0.1">0,1 s</option><option value="0.25" selected>0,25 s</option><option value="0.5">0,5 s</option><option value="1">1 s</option></select>
+    <span class="lab">Tonschritt</span><select id="step" aria-label="Tonschritt beim Malen und Setzen"><option value="1">Halbtöne</option><option value="0.5">Vierteltöne</option><option value="0.33333333">Sechsteltöne</option><option value="0.25">Achteltöne</option><option value="0">frei (Cent)</option></select>
     <button id="undo" disabled title="Rückgängig (⌘Z)">↶ Rückgängig</button>
     <button id="resetLines" title="Rote und blaue Linie wieder aus den grauen Noten berechnen">Linien aus Noten</button>
-    <span class="lab">Stimmen</span><select id="voice" aria-label="Wie Rot und Blau den Tönen folgen"><option value="1">geführt (Pause bleibt Pause)</option><option value="0">immer höchster / tiefster Ton</option></select>
+    <span class="lab">Stimmen</span><select id="voice" aria-label="Wie Rot und Blau den Tönen folgen"><option value="1">geführt (Pause bleibt Pause)</option><option value="0">höchster / tiefster</option></select>
     <button id="blank">Leeres Blatt</button>
     <button id="demo">Beispiel</button>
   </div>
+  </div>
+  <details class="komp" id="komp" open>
+    <summary title="Feld auf- und zuklappen">Komposition</summary>
+    <div class="kb">
+    <div class="kr"><span>Bereich</span><input type="number" id="tfA" min="0" step="0.25" value="0" inputmode="decimal" aria-label="von Sekunde"><em>bis</em><input type="number" id="tfB" min="0" step="0.25" value="0" inputmode="decimal" aria-label="bis Sekunde"><em>s</em><button id="tfAll" title="Ganzes Stück auswählen (Esc)">alles</button></div>
+    <div class="kr eng"><span>Auswahl</span><button id="cpC" title="Bereich kopieren (⌘C)">Kopieren</button><button id="cpX" title="Bereich ausschneiden, die Lücke bleibt stehen (⌘X)">Ausschneiden</button><button id="cpV" title="Am roten Laufstrich einfügen (⌘V)" disabled>Einfügen</button></div>
+    <div class="kr"><span>Reihe</span><button id="tfR" title="Rückwärts">Krebs</button><button id="tfI" title="Intervalle an der Achse gespiegelt">Umkehrung</button><button id="tfRI" title="Krebs der Umkehrung: gespiegelt und rückwärts">beides</button></div>
+    <div class="kr"><span>Achse</span><select id="tfAx" aria-label="Spiegelachse für Umkehrung und Spreizung" title="Ton, an dem gespiegelt und gespreizt wird"></select><select id="tfK" aria-label="Faktor für Spreizung"><option value="2">×2</option><option value="1.5">×1,5</option><option value="3">×3</option><option value="0.5">×0,5</option><option value="0.75">×0,75</option></select><button id="tfSp" title="Abstand jedes Tons zur Achse vervielfachen, unter ×1 stauchen">Spreizen</button></div>
+    <div class="kr"><span>Tonhöhe</span><input type="number" id="tfT" value="7" step="any" title="Auch Bruchteile, z. B. 0,5 für einen Viertelton" min="-48" max="48" aria-label="Halbtöne"><em>Halbtöne</em><button id="tfTr">Transponieren</button></div>
+    <div class="kr"><span>Zeit</span><button id="tfAug" title="Augmentation: doppelt so lang">×2</button><button id="tfDim" title="Diminution: halb so lang">×½</button><select id="tfF" aria-label="Zeitfaktor"><option value="1.5">×1,5</option><option value="3">×3</option><option value="0.75">×0,75</option><option value="0.333333">×⅓</option></select><button id="tfSt" title="Mit dem gewählten Faktor dehnen oder stauchen">Dehnen</button></div>
+    <div class="kr"><span>Ergebnis</span><select id="tfMode" aria-label="Wohin mit dem Ergebnis"><option value="replace">an Ort und Stelle</option><option value="append">als Kopie hinten anhängen</option></select></div>
+    </div>
+  </details>
 </div>
 <div class="prog" id="prog"><i></i></div>
 <div id="status">Lädt …</div>
@@ -97,21 +123,25 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
 .seg button[aria-pressed=true]{background:#5e1a2b;border-color:#5e1a2b;color:#fff}
 .tip{position:fixed;z-index:20;pointer-events:none;padding:3px 9px;border-radius:6px;background:#5e1a2b;color:#fff;font-weight:700;font-size:17px;line-height:1.3;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .tip small{font-weight:400;font-size:12px;margin-left:7px;opacity:.85}
-.axt{position:absolute;right:0;transform:translateY(-50%);padding:0 5px;border-radius:4px 0 0 4px;background:#5e1a2b;color:#fff;font-weight:700;font-size:12px;line-height:18px;pointer-events:none}
-.nav{display:flex;gap:8px;align-items:center;flex:1 0 100%}
-.mini{position:relative;flex:1;height:52px;border:1px solid var(--g2);border-radius:6px;overflow:hidden;cursor:pointer;touch-action:none;background:var(--bg)}
+.axt{position:absolute;right:0;transform:translateY(-50%);padding:0 5px;border-radius:4px 0 0 4px;background:#5e1a2b;color:#fff;font-weight:700;font-size:11px;line-height:18px;white-space:nowrap;pointer-events:none}
+.nav{height:44px;display:flex;gap:8px;align-items:center;flex:1 0 100%}
+.mini{position:relative;flex:1;height:44px;border:1px solid var(--g2);border-radius:6px;overflow:hidden;cursor:pointer;touch-action:none;background:var(--bg)}
 .mini canvas{display:block;width:100%;height:100%}.mini i{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);pointer-events:none}
 .mini b{position:absolute;top:0;bottom:0;border:2px solid #8c2f45;background:rgba(140,47,69,.12);border-radius:5px;pointer-events:none}
 .roll .in{display:flex;width:max-content}
 .axis{position:sticky;left:0;z-index:2;background:var(--bg);border-right:1px solid var(--g2);flex:none}
-.main{position:relative;flex:none;cursor:crosshair}
+.main{position:relative;flex:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.sel{position:absolute;top:30px;bottom:0;background:rgba(140,47,69,.13);border-inline:2px solid #8c2f45;pointer-events:none}
 .main svg,.axis svg{display:block}
 .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);pointer-events:none;left:0;opacity:.85}
-.chordbox{cursor:pointer}
+.ph i{position:absolute;top:0;bottom:0;left:-8px;width:18px;cursor:ew-resize;pointer-events:auto;touch-action:none}
+.main.edit .ph i{bottom:auto;height:30px}
+.ph b{position:absolute;top:0;left:-7px;width:16px;height:17px;background:var(--acc);border-radius:4px 4px 8px 8px;pointer-events:none}
+.chordbox{cursor:pointer}.zl{display:inline-flex;align-items:center;gap:5px;font-size:15px;min-height:40px}.zl input{width:96px;min-height:24px;accent-color:#5e1a2b}
 .main.edit{touch-action:none;cursor:crosshair}.main.erase{cursor:cell}
 #tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
-<div class="roll" id="roll"><div class="in"><div class="axis" id="axis"></div><div class="main" id="main"><div class="ph" id="ph"></div></div></div></div>
+<div class="roll" id="roll"><div class="in"><div class="axis" id="axis"></div><div class="main" id="main"><div class="ph" id="ph"><i title="Ziehen: hin und her spulen"></i><b></b></div></div></div></div>
 
 <style>
 .low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,3vw,40px)}
@@ -127,12 +157,6 @@ td.n{text-align:right;white-space:nowrap}
 td input{width:100%;max-width:150px;min-height:34px}
 tr.cur td{background:var(--g1)}
 .tw{max-height:460px;overflow:auto}
-.tf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;color:var(--mut)}
-.tf label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.tf input{width:84px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;font-size:16px}
-.tf select{max-width:200px}
-.tfg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.tfg>span{width:64px;font-size:13px;color:var(--mut)}
-.tfg label{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}.tfg input{width:70px;min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;font-size:16px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
 </style>
 <section class="band low">
@@ -140,20 +164,9 @@ tr.cur td{background:var(--g1)}
     <h2>Überblick</h2>
     <dl class="facts" id="facts"></dl>
     <div class="tools" style="margin-top:12px"><span class="lab" style="font-size:14px;color:var(--mut)">Tonart</span><select id="key" aria-label="Tonart"></select></div>
-    <h2 style="margin-top:26px">Verwandeln</h2>
-    <div class="tf">
-      <label>von <input type="number" id="tfA" min="0" step="0.25" value="0" inputmode="decimal"> s</label>
-      <label>bis <input type="number" id="tfB" min="0" step="0.25" value="0" inputmode="decimal"> s</label>
-      <button id="tfAll" title="Ganzes Stück">ganzes Stück</button>
-      <label>Spiegelachse <select id="tfAx" aria-label="Spiegelachse für die Umkehrung"></select></label>
-      <label>Ergebnis <select id="tfMode"><option value="replace">an Ort und Stelle</option><option value="append">als Kopie hinten anhängen</option></select></label>
-    </div>
-    <div class="tfg"><span>Reihe</span><button id="tfR">Krebs</button><button id="tfI">Umkehrung</button><button id="tfRI">Krebs der Umkehrung</button></div>
-    <div class="tfg"><span>Tonhöhe</span><label><input type="number" id="tfT" value="7" step="1" min="-48" max="48" aria-label="Halbtöne"> Halbtöne</label><button id="tfTr">Transponieren</button>
-      <select id="tfK" aria-label="Faktor für Spreizung"><option value="2">×2</option><option value="1.5">×1,5</option><option value="3">×3</option><option value="0.5">×0,5</option><option value="0.75">×0,75</option></select><button id="tfSp">Intervalle spreizen / stauchen</button></div>
-    <div class="tfg"><span>Zeit</span><button id="tfAug">Augmentation ×2</button><button id="tfDim">Diminution ×½</button>
-      <select id="tfF" aria-label="Zeitfaktor"><option value="1.5">×1,5</option><option value="3">×3</option><option value="0.75">×0,75</option><option value="0.333333">×⅓</option></select><button id="tfSt">Dehnen</button></div>
-    <p class="note">Krebs = rückwärts, Umkehrung = Intervalle an der Achse gespiegelt, Spreizung = Abstand jedes Tons zur Achse vervielfacht (×0,5 staucht). Augmentation/Diminution verlängern bzw. verkürzen alle Dauern; was danach kommt, rückt mit. Wirkt auf graue Noten, beide Linien und die Akkorde. Krebs, Transponieren und alle Zeit-Werkzeuge verwandeln auch die Aufnahme selbst. Umkehrung und Spreizung gehen nur mit den Noten, weil in einer Aufnahme alle Töne zusammenkleben. Mit ↶ rückgängig.</p>
+    <h2 style="margin-top:26px">Was die Kompositionswerkzeuge tun</h2>
+    <p class="note">Die Werkzeuge stehen oben rechts im Feld „Komposition“. Krebs = rückwärts, Umkehrung = Intervalle an der Achse gespiegelt, Spreizung = Abstand jedes Tons zur Achse vervielfacht (×0,5 staucht). Augmentation/Diminution verlängern bzw. verkürzen alle Dauern; was danach kommt, rückt mit. Wirkt auf graue Noten, beide Linien und die Akkorde. Krebs, Transponieren und alle Zeit-Werkzeuge verwandeln auch die Aufnahme selbst. Umkehrung und Spreizung gehen nur mit den Noten, weil in einer Aufnahme alle Töne zusammenkleben. Mit ↶ rückgängig.</p>
+    <p class="note">Kopieren: mit „Ansehen“ einen Bereich aufziehen, ⌘C, Zielstelle anklicken, ⌘V. Eingefügtes legt sich über das, was dort steht, und verschiebt nichts. Die Aufnahme selbst wird dabei nicht verändert.</p>
     <h2 style="margin-top:22px">Speichern</h2>
     <div class="save">
       <button id="sProj">Projekt (.json)</button>
@@ -162,7 +175,7 @@ tr.cur td{background:var(--g1)}
       <button id="sSvg">Grafik 1:1 (.svg)</button>
       <button id="sWav" title="Speichert, was du gerade hörst: Aufnahme oder Noten">Klang (.wav)</button>
     </div>
-    <p class="note" id="saveNote">Das Projekt lädst du später über „Datei öffnen…“ wieder. Die ZIP-Datei für MuseScore enthält <b>Analyse.musicxml</b> (Ober- und Unterstimme, Akkordspur mit echten Akkordsymbolen, auf Sechzehntel gerundet) und <b>Analyse.mid</b> (zeitgenau, alle Noten). Entpacken und in MuseScore über Datei → Öffnen laden.</p>
+    <p class="note" id="saveNote">Das Projekt lädst du später über „Datei öffnen…“ wieder. Die ZIP-Datei für MuseScore enthält <b>Analyse.musicxml</b> (Ober- und Unterstimme, Akkordspur mit echten Akkordsymbolen, auf Sechzehntel gerundet) und <b>Analyse.mid</b> (zeitgenau, alle Noten). Mikrotöne stehen in den Noten auf Vierteltöne gerundet, in der MIDI-Datei genau als Tonbeugung. Entpacken und in MuseScore über Datei → Öffnen laden.</p>
   </div>
   <div>
     <h2>Harmonik</h2>
@@ -216,7 +229,9 @@ let audioBuf=null,hist=[],pos=0,playing=null;
 /* ---------- Namen ---------- */
 function useFlats(){const k=S.key;return k&&FLATKEYS[k.mode].includes(k.pc)}
 function pcName(pc,flat=useFlats()){let n=(flat?FLAT:SHARP)[((pc%12)+12)%12];if($('names').value==='de'){if(n==='B')n='H';else if(n==='B♭')n='B';else if(n==='A♯')n='A♯';}return n}
-function noteName(p){return pcName(p%12,false)+(Math.floor(p/12)-1)}
+function noteName(x){const p=Math.floor(x+0.499),c=Math.round((x-p)*100);return pcName(p%12,false)+(Math.floor(p/12)-1)+(c?` ${c>0?'+':'−'}${Math.abs(c)} ct`:'')}
+const rnd=x=>Math.round(x*1e4)/1e4,stepV=()=>+$('step').value||0.01,toStep=p=>rnd(Math.round(p/stepV())*stepV());
+const spread=(w,p,g)=>{const a=Math.floor(p),f=p-a;w[a%12]+=g*(1-f);if(f)w[(a+1)%12]+=g*f}; // Mikrotöne zählen anteilig zu beiden Nachbartönen
 function keyName(k){if(!k)return '–';const flat=FLATKEYS[k.mode].includes(k.pc);let n=pcName(k.pc,flat);return k.mode==='maj'?n+'-Dur':n.toLowerCase()+'-Moll'}
 function chordLabel(c){if(c.raw!=null)return c.raw;if(c.root==null)return 'N.C.';let s=pcName(c.root)+QSHOW[c.q];if(c.bass!=null&&c.bass!==c.root)s+='/'+pcName(c.bass);return s}
 function parseChord(t){
@@ -250,7 +265,7 @@ function analyse(keepChords){
   const mx=(a,f)=>a.reduce((m,x)=>Math.max(m,f(x)),0);
   S.dur=Math.max(S.len||0,mx(N,n=>n.s+n.d),mx(S.top,x=>x.e),mx(S.bot,x=>x.e));
   let lo=Infinity,hi=-Infinity;for(const x of [...N,...S.top,...S.bot]){if(x.p<lo)lo=x.p;if(x.p>hi)hi=x.p}
-  if(lo>hi){S.minP=48;S.maxP=84}else{S.minP=lo-3;S.maxP=hi+3;const sp=S.maxP-S.minP;if(sp<30){S.minP-=Math.floor((30-sp)/2);S.maxP=S.minP+30}}
+  if(lo>hi){S.minP=48;S.maxP=84}else{S.minP=Math.floor(lo)-3;S.maxP=Math.ceil(hi)+3;const sp=S.maxP-S.minP;if(sp<30){S.minP-=Math.floor((30-sp)/2);S.maxP=S.minP+30}}
   S.autoKey=detectKey(N);if(!S.key)S.key=S.autoKey;
   if(!keepChords)S.chords=detectChords();
 }
@@ -278,7 +293,7 @@ function skyline(N,dir){
   return seg;
 }
 function detectKey(N){
-  const h=new Array(12).fill(0);for(const n of N)h[n.p%12]+=n.d*(0.5+n.v);
+  const h=new Array(12).fill(0);for(const n of N)spread(h,n.p,n.d*(0.5+n.v));
   if(!h.some(x=>x))return null;
   const corr=(x,y)=>{const mx=x.reduce((a,b)=>a+b)/12,my=y.reduce((a,b)=>a+b)/12;let s=0,sx=0,sy=0;for(let i=0;i<12;i++){s+=(x[i]-mx)*(y[i]-my);sx+=(x[i]-mx)**2;sy+=(y[i]-my)**2}return s/Math.sqrt(sx*sy)};
   let best={r:-2};for(let pc=0;pc<12;pc++)for(const [mode,prof] of [['maj',MAJ],['min',MIN]]){const rot=prof.map((_,i)=>prof[(i-pc+12)%12]);const r=corr(h,rot);if(r>best.r)best={r,pc,mode}}
@@ -295,9 +310,9 @@ function detectChords(){
   const b=bounds(),N=S.notes,out=[];
   for(let k=0;k<b.length-1;k++){const a=b[k],e=b[k+1];if(e-a<0.02)continue;
     const w=new Array(12).fill(0);let low=null;
-    for(const n of N){const ov=Math.min(e,n.s+n.d)-Math.max(a,n.s);if(ov<=0)continue;w[n.p%12]+=ov*(0.4+n.v);if(ov>0.25*(e-a)&&(low==null||n.p<low))low=n.p}
+    for(const n of N){const ov=Math.min(e,n.s+n.d)-Math.max(a,n.s);if(ov<=0)continue;spread(w,n.p,ov*(0.4+n.v));if(ov>0.25*(e-a)&&(low==null||n.p<low))low=n.p}
     const tot=w.reduce((x,y)=>x+y,0);let c={s:a,e,root:null,q:'',bass:null};
-    if(tot>0.02*(e-a)){for(let i=0;i<12;i++)w[i]/=tot;const bass=low==null?null:low%12;let best=-9;
+    if(tot>0.02*(e-a)){for(let i=0;i<12;i++)w[i]/=tot;const bass=low==null?null:Math.round(low)%12;let best=-9;
       for(const [q,iv] of Object.entries(QUAL))for(let r=0;r<12;r++){
         const set=iv.map(x=>(x+r)%12);let sc=0;
         for(let i=0;i<12;i++)sc+=set.includes(i)?w[i]:-1.1*w[i];
@@ -311,6 +326,7 @@ function detectChords(){
 }
 
 /* ---------- Zeichnen ---------- */
+const selEl=document.createElement('div');selEl.className='sel';selEl.hidden=true;
 function colors(screen){
   if(!screen)return{bg:'#ffffff',ink:'#111418',mut:'#5b6570',g1:'#e4edf4',g2:'#b8cbdb',g3:'#7f9ab1',note:'#c3ccd5',top:'#d32f2a',bot:'#1f4fb0',ch:'#f4f6f8',paint:'#b98a97'};
   const cs=getComputedStyle(document.body),g=v=>cs.getPropertyValue(v).trim();
@@ -318,12 +334,14 @@ function colors(screen){
   for(const k of['bg','ink','mut','g1','g2','g3','note','top','bot','ch','paint']){probe.style.color=`var(--${k})`;res[k]=getComputedStyle(probe).color}
   probe.remove();return res;
 }
-function geom(z){const px=CM*z,sh=SH*z,top=30,ph=(S.maxP-S.minP+1)*sh,cy=top+ph+10,ch=34,ry=cy+ch+4,h=ry+26;return{px,sh,top,ph,cy,ch,ry,h,w:Math.ceil((Math.max(S.dur,4)+3)*px)}}
+const zX=()=>2**+$('zoomX').value,zY=()=>2**+$('zoomY').value,ZZ=()=>({x:zX(),y:zY()});
+function geom(z){const px=CM*z.x,sh=SH*z.y,top=30,ph=(S.maxP-S.minP+1)*sh,cy=top+ph+10,ch=34,ry=cy+ch+4,h=ry+26;return{px,sh,top,ph,cy,ch,ry,h,w:Math.ceil((Math.max(S.dur,4)+3)*px)}}
 function body(z,C,gx,vis){
   const G=geom(z),{px,sh,top,ph,cy,ch,ry,h}=G,W=G.w,y=p=>top+(S.maxP-p)*sh;let o='';
   // Millimeterpapier
   o+=`<rect x="${gx}" y="0" width="${W}" height="${h}" fill="${C.bg}"/>`;
   for(let p=S.minP;p<=S.maxP+1;p++){const yy=top+(S.maxP-p+1)*sh;o+=`<line x1="${gx}" x2="${gx+W}" y1="${yy}" y2="${yy}" stroke="${p%12===0?C.g2:C.g1}" stroke-width="${p%12===0?1:0.6}"/>`}
+  const u=gx===0?+$('step').value:0;if(u&&u<1&&sh*u>=4)for(let p=S.minP;p<=S.maxP;p++)for(let c=p+u;c<p+0.99;c+=u){const yy=top+(S.maxP-c+0.5)*sh;o+=`<line x1="${gx}" x2="${gx+W}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="${C.g2}" stroke-width="0.6" stroke-dasharray="2 4"/>`}
   const step=px<12?1:0.1,n=Math.ceil(W/px/step);
   for(let i=0;i<=n;i++){const t=i*step,x=gx+t*px;const sec=Math.abs(t-Math.round(t))<1e-6,five=sec&&Math.round(t)%5===0;
     if(!sec&&px<30)continue;o+=`<line x1="${x}" x2="${x}" y1="${top}" y2="${top+ph}" stroke="${five?C.g3:sec?C.g2:C.g1}" stroke-width="${five?1.2:sec?0.8:0.5}"/>`;
@@ -333,29 +351,29 @@ function body(z,C,gx,vis){
   if(vis.notes)for(const nn of S.notes)o+=`<rect x="${(gx+nn.s*px).toFixed(1)}" y="${(y(nn.p)+0.6).toFixed(1)}" width="${Math.max(1.5,nn.d*px-1).toFixed(1)}" height="${(sh-1.2).toFixed(1)}" rx="1.5" fill="${nn.m?C.paint:C.note}" opacity="${(0.55+0.45*nn.v).toFixed(2)}"/>`;
   const line=(seg,col)=>{let d='',prev=null;for(const s of seg){const yy=(y(s.p)+sh/2).toFixed(1),x1=(gx+s.s*px).toFixed(1),x2=(gx+s.e*px).toFixed(1);
       d+=(prev&&s.s-prev.e<0.15?`L${x1} ${yy}`:`M${x1} ${yy}`)+`H${x2}`;prev=s}
-    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${Math.max(1.6,2.4*Math.sqrt(z))}" stroke-linejoin="round" stroke-linecap="round"/>`};
+    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${Math.max(1.6,Math.min(5,2.4*Math.sqrt(Math.min(z.x,z.y))))}" stroke-linejoin="round" stroke-linecap="round"/>`};
   if(vis.bot)o+=line(S.bot,C.bot);if(vis.top)o+=line(S.top,C.top);
   if(vis.ch){o+=`<text x="${gx+3}" y="${cy-2}" font-size="10" fill="${C.mut}" font-family="Archivo,Arial,sans-serif"></text>`;
-    S.chords.forEach((c,i)=>{const x=gx+c.s*px,w=Math.max(1,(c.e-c.s)*px-1.5),lab=chordLabel(c),rn=roman(c),fs=Math.min(13,Math.max(9,11*Math.sqrt(z)));
+    S.chords.forEach((c,i)=>{const x=gx+c.s*px,w=Math.max(1,(c.e-c.s)*px-1.5),lab=chordLabel(c),rn=roman(c),fs=Math.min(13,Math.max(9,11*Math.sqrt(z.x)));
       o+=`<g class="chordbox" data-i="${i}"><rect x="${x.toFixed(1)}" y="${cy}" width="${w.toFixed(1)}" height="${ch}" rx="3" fill="${c.root==null&&c.raw==null?C.bg:C.ch}" stroke="${C.g2}"/>`;
       if(w>fs*1.2)o+=`<text x="${(x+4).toFixed(1)}" y="${cy+ch/2+fs*0.36}" font-size="${fs}" font-weight="700" fill="${C.ink}" font-family="Archivo,Arial,sans-serif">${esc(w>lab.length*fs*0.62?lab:lab.slice(0,Math.max(1,Math.floor(w/(fs*0.62)))))}</text>`;
       if(rn&&w>fs)o+=`<text x="${(x+4).toFixed(1)}" y="${ry+14}" font-size="${fs*0.95}" fill="${C.mut}" font-family="Archivo,Arial,sans-serif">${esc(w>rn.length*fs*0.6?rn:'·')}</text>`;
       o+='</g>'})}
   return{o,G};
 }
-function axisSvg(z,C,x0){const G=geom(z);let o='';for(let p=S.minP;p<=S.maxP;p++){if(p%12===0||(z>=1&&p%12===7&&false)){const yy=G.top+(S.maxP-p)*G.sh+G.sh*0.8;o+=`<text x="${x0+GUT-6}" y="${yy.toFixed(1)}" text-anchor="end" font-size="11" fill="${C.ink}" font-family="Archivo,Arial,sans-serif">${noteName(p)}</text>`}}
+function axisSvg(z,C,x0){const G=geom(z);let o='';for(let p=S.minP;p<=S.maxP;p++){if(p%12===0||G.sh>=12.5){const yy=G.top+(S.maxP-p+0.5)*G.sh+4;o+=`<text x="${x0+GUT-6}" y="${yy.toFixed(1)}" text-anchor="end" font-size="11" fill="${C.ink}" font-family="Archivo,Arial,sans-serif">${noteName(p)}</text>`}}
   o+=`<text x="${x0+GUT-6}" y="${G.cy+G.ch/2+4}" text-anchor="end" font-size="10" fill="${C.mut}" font-family="Archivo,Arial,sans-serif">Akk.</text><text x="${x0+GUT-6}" y="${G.ry+14}" text-anchor="end" font-size="10" fill="${C.mut}" font-family="Archivo,Arial,sans-serif">Stufe</text>`;return o}
 const vis=()=>({notes:$('vNotes').checked,top:$('vTop').checked,bot:$('vBot').checked,ch:$('vCh').checked});
 function draw(){$('voice').value=S.guided?'1':'0';drawRoll();table();facts();try{tfFill()}catch(e){}}
 function drawRoll(){
-  const z=+$('zoom').value,C=colors(true),{o,G}=body(z,C,0,vis());
+  const z=ZZ(),C=colors(true),{o,G}=body(z,C,0,vis());
   $('axis').innerHTML=`<svg width="${GUT}" height="${G.h}" aria-hidden="true">${axisSvg(z,C,0)}</svg>`;
-  const ph=$('ph');$('main').innerHTML=`<svg width="${G.w}" height="${G.h}" role="img" aria-label="Zeitleiste der Analyse">${o}</svg>`;$('main').append(ph);
+  const ph=$('ph');$('main').innerHTML=`<svg width="${G.w}" height="${G.h}" role="img" aria-label="Zeitleiste der Analyse">${o}</svg>`;$('main').append(ph,selEl);selDraw();
   movePh();miniDraw();
 }
-function movePh(){$('ph').style.left=(pos*CM*+$('zoom').value)+'px';$('miniP').style.left=(pos/span()*100)+'%'}
+function movePh(){$('ph').style.left=(pos*CM*zX())+'px';$('miniP').style.left=(pos/span()*100)+'%'}
 /* ---------- Bewegen im Stück ---------- */
-const span=()=>Math.max(S.dur,4)+3,pxs=()=>CM*+$('zoom').value,seen=()=>$('roll').clientWidth-GUT;
+const span=()=>Math.max(S.dur,4)+3,pxs=()=>CM*zX(),seen=()=>$('roll').clientWidth-GUT;
 function miniView(){const r=$('roll'),W=span()*pxs(),a=Math.min(1,r.scrollLeft/W),w=Math.min(1-a,seen()/W);$('miniV').style.left=a*100+'%';$('miniV').style.width=w*100+'%'}
 function miniDraw(){const c=$('miniC'),w=c.clientWidth,h=c.clientHeight,k=window.devicePixelRatio||1;if(!w)return;c.width=w*k;c.height=h*k;
   const g=c.getContext('2d'),C=colors(true),X=t=>t/span()*w,Y=p=>4+(S.maxP-p)/(S.maxP-S.minP)*(h-8);g.scale(k,k);
@@ -364,23 +382,37 @@ function miniDraw(){const c=$('miniC'),w=c.clientWidth,h=c.clientHeight,k=window
   miniView()}
 function goTo(t,smooth){$('roll').scrollTo({left:Math.max(0,t*pxs()),behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'})}
 function free(){if(playing)$('follow').checked=false}
+function showPos(){const x=pos*pxs(),r=$('roll');if(x<r.scrollLeft+10||x>r.scrollLeft+seen()-40)goTo(pos-seen()*0.3/pxs(),true)}
+function jump(d){setPos(pos+d);showPos()}
+/* Laufstrich anfassen: hält beim Ziehen an und läuft beim Loslassen weiter */
+let scrub=null;
+function scrubStart(e,mini){e.preventDefault();e.stopPropagation();scrub={go:!!playing,x:e.clientX,mini,raf:0};if(playing)stop();try{(mini?$('mini'):$('main')).setPointerCapture(e.pointerId)}catch(_){}scrubTo()}
+function scrubTo(){if(!scrub)return;const r=$('roll'),b=r.getBoundingClientRect();
+  if(scrub.mini){const m=$('mini').getBoundingClientRect();pos=(scrub.x-m.left)/m.width*span()}
+  else{const L=b.left+GUT+24,R=b.right-24,o=scrub.x<L?scrub.x-L:scrub.x>R?scrub.x-R:0;if(o){r.scrollLeft+=o*0.35;cancelAnimationFrame(scrub.raf);scrub.raf=requestAnimationFrame(scrubTo)}
+    pos=(Math.max(b.left+GUT,Math.min(b.right,scrub.x))-$('main').getBoundingClientRect().left)/pxs()}
+  pos=Math.max(0,Math.min(S.dur,pos));movePh();if(scrub.mini)goTo(pos-seen()/pxs()/2);status(`Laufstrich bei <b>${pos.toFixed(2).replace('.',',')} s</b>`)}
+function scrubEnd(){if(!scrub)return;const g=scrub.go;cancelAnimationFrame(scrub.raf);scrub=null;if(g)play()}
+$('main').addEventListener('pointerdown',e=>{if(e.button>0)return;const grip=e.target.closest('#ph i'),y=e.clientY-$('main').getBoundingClientRect().top;if(grip||(y>=0&&y<30))scrubStart(e,false)},true);
+addEventListener('pointermove',e=>{if(scrub){scrub.x=e.clientX;scrubTo()}});
+for(const t of['pointerup','pointercancel'])addEventListener(t,scrubEnd);
 function page(d){free();goTo($('roll').scrollLeft/pxs()+d*seen()*0.85/pxs(),true)}
-function setPos(t){const p=!!playing;if(p)stop();pos=Math.max(0,t);movePh();if(p)play()}
+function setPos(t){const p=!!playing;if(p)stop();pos=Math.max(0,Math.min(S.dur,t));movePh();if(p)play()}
 $('nHome').addEventListener('click',()=>{setPos(0);goTo(0,true)});
-$('nEnd').addEventListener('click',()=>{free();goTo(S.dur-seen()/pxs()*0.9,true)});
-$('nPrev').addEventListener('click',()=>page(-1));$('nNext').addEventListener('click',()=>page(1));
+$('nEnd').addEventListener('click',()=>{stop();pos=S.dur;movePh();goTo(S.dur-seen()/pxs()*0.9,true)});
+$('nPrev').addEventListener('click',()=>jump(-5));$('nNext').addEventListener('click',()=>jump(5));
 $('roll').addEventListener('scroll',miniView,{passive:true});
 $('roll').addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey)free()},{passive:true});
 {const m=$('mini');let on=false;const mv=e=>{const r=m.getBoundingClientRect();goTo((e.clientX-r.left)/r.width*span()-seen()/pxs()/2)};
-  m.addEventListener('pointerdown',e=>{on=true;free();try{m.setPointerCapture(e.pointerId)}catch(_){}mv(e)});m.addEventListener('pointermove',e=>{if(on)mv(e)});
+  m.addEventListener('pointerdown',e=>{const q=m.getBoundingClientRect();if(Math.abs(e.clientX-q.left-pos/span()*q.width)<7){scrubStart(e,true);return}on=true;free();try{m.setPointerCapture(e.pointerId)}catch(_){}mv(e)});m.addEventListener('pointermove',e=>{if(on)mv(e)});
   for(const t of['pointerup','pointercancel'])m.addEventListener(t,()=>{on=false})}
 new ResizeObserver(miniDraw).observe($('mini'));
 document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input,select,textarea'))return;
   if(e.key===' '&&!e.target.closest('button')){e.preventDefault();play()}
   else if(e.key==='Home'){e.preventDefault();$('nHome').click()}else if(e.key==='End'){e.preventDefault();$('nEnd').click()}
-  else if(e.key==='ArrowLeft'){e.preventDefault();page(-1)}else if(e.key==='ArrowRight'){e.preventDefault();page(1)}});
-function exportSvg(){const C=colors(false),{o,G}=body(1,C,GUT,vis()),W=G.w+GUT;
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${(W/CM).toFixed(3)}cm" height="${(G.h/CM).toFixed(3)}cm" viewBox="0 0 ${W} ${G.h}"><title>${esc(S.name||'Analyse')} – 1 s = 1 cm</title>${o}<rect x="0" y="0" width="${GUT}" height="${G.h}" fill="#fff"/>${axisSvg(1,C,0)}<line x1="${GUT}" x2="${GUT}" y1="0" y2="${G.h}" stroke="${C.g2}"/></svg>`}
+  else if(e.key==='ArrowLeft'){e.preventDefault();e.shiftKey?page(-1):jump(-5)}else if(e.key==='ArrowRight'){e.preventDefault();e.shiftKey?page(1):jump(5)}});
+function exportSvg(){const C=colors(false),{o,G}=body({x:1,y:1},C,GUT,vis()),W=G.w+GUT;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${(W/CM).toFixed(3)}cm" height="${(G.h/CM).toFixed(3)}cm" viewBox="0 0 ${W} ${G.h}"><title>${esc(S.name||'Analyse')} – 1 s = 1 cm</title>${o}<rect x="0" y="0" width="${GUT}" height="${G.h}" fill="#fff"/>${axisSvg({x:1,y:1},C,0)}<line x1="${GUT}" x2="${GUT}" y1="0" y2="${G.h}" stroke="${C.g2}"/></svg>`}
 
 /* ---------- Tabelle & Fakten ---------- */
 function table(){
@@ -478,7 +510,7 @@ function play(){
   sound(ctx,ctx.destination,mode,t0,start);
   $('follow').checked=true;playing={ctx,raf:0};$('play').textContent='■ Stopp';
   const roll=$('roll'),tick=()=>{if(!playing)return;pos=start+(ctx.currentTime-t0);if(pos<start)pos=start;movePh();
-    const x=pos*CM*+$('zoom').value;if($('follow').checked&&(x>roll.scrollLeft+roll.clientWidth-GUT-80||x<roll.scrollLeft))roll.scrollLeft=x-60;
+    const x=pos*CM*zX();if($('follow').checked&&(x>roll.scrollLeft+roll.clientWidth-GUT-80||x<roll.scrollLeft))roll.scrollLeft=x-60;
     if(pos>=S.dur+0.3){pos=0;stop();movePh();return}playing.raf=requestAnimationFrame(tick)};tick();
 }
 function voicing(c){if(c.root==null)return[];const r=48+c.root,ps=QUAL[c.q].map(x=>r+x+(r+x<52?12:0));if(c.bass!=null)ps.unshift(36+c.bass);return ps}
@@ -495,9 +527,12 @@ function buildMidi(){
   const m=new Midi();
   if(S.src==='midi'&&S.tempos.length){m.header.tempos=S.tempos.map(t=>({bpm:t.bpm,ticks:Math.round(t.ticks*480/S.ppq)}));m.header.update()}else m.header.setTempo(60);
   const add=(name,prog,ch,list)=>{const t=m.addTrack();t.name=name;t.channel=ch;t.instrument.number=prog;list.forEach(n=>t.addNote(n));return t};
-  add('Alle Noten',0,0,S.notes.map(n=>({midi:n.p,time:n.s,duration:n.d,velocity:n.v})));
-  add('Oberstimme',73,1,S.top.map(s=>({midi:s.p,time:s.s,duration:s.e-s.s,velocity:0.8})));
-  add('Unterstimme',32,2,S.bot.map(s=>({midi:s.p,time:s.s,duration:s.e-s.s,velocity:0.8})));
+  // Mikrotöne: ganze MIDI-Note plus Tonbeugung (Bereich ±2 Halbtöne). Gleichzeitige Töne mit verschiedener Beugung brauchen eigene Kanäle.
+  const cents=p=>Math.round((p-Math.floor(p+0.499))*100),note=(p,s,d,v)=>({midi:Math.floor(p+0.499),time:s,duration:d,velocity:v}),bend=(t,time,c)=>t.addPitchBend({ticks:Math.max(0,m.header.secondsToTicks(time)-1),value:Math.round(c/200*8192)});
+  let grp=c=>c;if(new Set(S.notes.map(n=>cents(n.p))).size>12)grp=c=>Math.round(Math.round(c/10)*10)||0;
+  const sets=new Map([[0,[]]]);for(const n of S.notes){const c=grp(cents(n.p));if(!sets.has(c))sets.set(c,[]);sets.get(c).push(n)}
+  const chan=[0,4,5,6,7,8,10,11,12,13,14,15];[...sets].forEach(([c,l],i)=>{const t=add('Alle Noten'+(c?` ${c>0?'+':'-'}${Math.abs(c)} Cent`:''),0,chan[i%12],l.map(n=>note(n.p,n.s,n.d,n.v)));if(c)bend(t,0,c)});
+  for(const [nm,pr,ch,l] of[['Oberstimme',73,1,S.top],['Unterstimme',32,2,S.bot]]){const t=add(nm,pr,ch,l.map(x=>note(x.p,x.s,x.e-x.s,0.8)));let c0=0;for(const x of l){const c=cents(x.p);if(c!==c0){bend(t,x.s,c);c0=c}}}
   const ct=add('Akkorde',48,3,S.chords.flatMap(c=>voicing(c).map(p=>({midi:p,time:c.s,duration:c.e-c.s,velocity:0.6}))));
   m.header.meta=S.chords.map(c=>({type:'marker',text:chordLabel(c).replace(/♯/g,'#').replace(/♭/g,'b'),ticks:m.header.secondsToTicks(c.s)}));
   m.header.name=S.name||'Analyse';return m.toArray();
@@ -510,7 +545,8 @@ function buildXml(){
   const q=t=>{if(!beats)return t;let i=0;while(i<beats.length-2&&beats[i+1]<=t)i++;const a=beats[i],b=beats[i+1];return i+(t-a)/(b-a)};
   const tk=t=>Math.max(0,Math.round(q(t)*DIV));
   const spell=pc=>{const n=(flat?['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B']:['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'])[pc];return{step:n[0],alter:n[1]==='#'?1:n[1]==='b'?-1:0}};
-  const pitchX=p=>{const sp=spell(p%12);let oct=Math.floor(p/12)-1;return `<pitch><step>${sp.step}</step>${sp.alter?`<alter>${sp.alter}</alter>`:''}<octave>${oct}</octave></pitch>`};
+  const qt=p=>Math.round(p*2)/2,ACC={'0.5':'quarter-sharp','1.5':'three-quarters-sharp','-0.5':'quarter-flat'},accX=p=>{const q=qt(p),b=Math.floor(q);return q===b?'':`<accidental>${ACC[spell(b%12).alter+0.5]}</accidental>`};
+  const pitchX=x=>{const q=qt(x),p=Math.floor(q),sp={...spell(p%12)};sp.alter+=q-p;let oct=Math.floor(p/12)-1;return `<pitch><step>${sp.step}</step>${sp.alter?`<alter>${sp.alter}</alter>`:''}<octave>${oct}</octave></pitch>`};
   const TYP={16:['whole',0],12:['half',1],8:['half',0],6:['quarter',1],4:['quarter',0],3:['eighth',1],2:['eighth',0],1:['16th',0]},SIZES=[16,12,8,6,4,3,2,1];
   const KIND={'':['major',''],'m':['minor','m'],'dim':['diminished','dim'],'aug':['augmented','+'],'sus4':['suspended-fourth','sus4'],'sus2':['suspended-second','sus2'],'7':['dominant','7'],'maj7':['major-seventh','maj7'],'m7':['minor-seventh','m7'],'ø7':['half-diminished','m7b5'],'dim7':['diminished-seventh','dim7'],'5':['power','5']};
   const harm=c=>{if(c.root==null||c.raw!=null)return '';const r=spell(c.root),k=KIND[c.q];let x=`<harmony><root><root-step>${r.step}</root-step>${r.alter?`<root-alter>${r.alter}</root-alter>`:''}</root><kind text="${k[1]}">${k[0]}</kind>`;
@@ -536,7 +572,7 @@ function buildXml(){
         if(first)x+=`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`}
       for(const it of items){const [ty,dot]=TYP[it.len];x+=it.h;
         if(!it.ps||!it.ps.length){x+=`<note><rest/><duration>${it.len}</duration><type>${ty}</type>${dot?'<dot/>':''}</note>`;continue}
-        it.ps.forEach((p,j)=>{x+=`<note>${j?'<chord/>':''}${pitchX(p)}<duration>${it.len}</duration>${it.tieE?'<tie type="stop"/>':''}${it.tieS?'<tie type="start"/>':''}<type>${ty}</type>${dot?'<dot/>':''}`;
+        it.ps.forEach((p,j)=>{x+=`<note>${j?'<chord/>':''}${pitchX(p)}<duration>${it.len}</duration>${it.tieE?'<tie type="stop"/>':''}${it.tieS?'<tie type="start"/>':''}<type>${ty}</type>${dot?'<dot/>':''}${it.tieE?'':accX(p)}`;
           if(it.tieS||it.tieE)x+=`<notations>${it.tieE?'<tied type="stop"/>':''}${it.tieS?'<tied type="start"/>':''}</notations>`;x+='</note>'})}
       return x+'</measure>'}).join('')};
   const parts=[['P1','Oberstimme',top],['P2','Unterstimme',bot],['P3','Akkorde',chd]];
@@ -568,7 +604,22 @@ $('srcA').addEventListener('click',()=>{if(!srcBuf){status('Hier ist gerade kein
 $('mix').addEventListener('change',()=>{if(playing){stop();play()}});
 $('file2').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop();try{await attach(f.name,await f.arrayBuffer())}catch(x){status(`Konnte <b>${esc(f.name)}</b> nicht lesen: ${esc(x.message||x)}`)}});
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='a'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest('input,select,textarea'))$(listen==='audio'?'srcN':'srcA').click()});
-$('zoom').addEventListener('change',draw);
+let zq=0,zA=null;
+// Maßstab ändern; die Stelle unter dem Zeiger (oder der Laufstrich, sonst die Mitte) bleibt stehen
+function zoomTo(x,y,cx){const roll=$('roll'),w=seen();if(!zA){let off=cx;if(off==null){const v=pos*pxs()-roll.scrollLeft;off=v>=0&&v<=w?v:w/2}zA={off,t:(roll.scrollLeft+off)/pxs()}}
+  if(x!=null)$('zoomX').value=Math.log2(x);if(y!=null)$('zoomY').value=Math.log2(y);
+  if(!zq)zq=requestAnimationFrame(()=>{zq=0;const a=zA;zA=null;drawRoll();roll.scrollLeft=a.t*pxs()-a.off;miniView();$('zoom1').textContent=Math.abs(zX()-1)<0.01&&Math.abs(zY()-1)<0.01?'1 s = 1 cm':`1 s = ${zX().toFixed(zX()<1?2:1).replace('.',',')} cm ⟲`;try{localStorage.setItem('zeitraster-zoom',JSON.stringify([$('zoomX').value,$('zoomY').value]))}catch(e){}})}
+{const before=()=>{const v=pos*pxs()-$('roll').scrollLeft,w=seen(),off=v>=0&&v<=w?v:w/2;return{off,t:($('roll').scrollLeft+off)/pxs()}};let keep=null;
+  $('zoomX').addEventListener('pointerdown',()=>{keep=before()});$('zoomX').addEventListener('keydown',()=>{keep=before()});
+  $('zoomX').addEventListener('input',()=>{if(keep)zA={...keep};zoomTo()});$('zoomY').addEventListener('input',()=>zoomTo());
+  $('zoom1').addEventListener('click',()=>zoomTo(1,1))}
+{const rl=$('roll'),cx=e=>Math.max(0,e.clientX-rl.getBoundingClientRect().left-GUT);let g=null;
+  // Trackpad: zwei Finger spreizen; mit ⌥ nur die Höhe, mit ⇧ nur die Breite
+  rl.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const f=Math.exp(-e.deltaY*0.01);zoomTo(e.altKey?null:zX()*f,e.shiftKey?null:zY()*f,cx(e))},{passive:false});
+  rl.addEventListener('gesturestart',e=>{e.preventDefault();g={x:zX(),y:zY()}});
+  rl.addEventListener('gesturechange',e=>{e.preventDefault();if(g)zoomTo(e.altKey?null:g.x*e.scale,e.shiftKey?null:g.y*e.scale,cx(e))});
+  rl.addEventListener('gestureend',e=>{e.preventDefault();g=null})}
+try{const z=JSON.parse(localStorage.getItem('zeitraster-zoom')||'null');if(z){$('zoomX').value=z[0];$('zoomY').value=z[1]}}catch(e){}
 ['vNotes','vTop','vBot','vCh'].forEach(id=>$(id).addEventListener('change',draw));
 $('names').addEventListener('change',()=>{try{localStorage.setItem('zeitraster-names',$('names').value)}catch(e){}draw()});
 $('win').addEventListener('change',()=>{S.win=$('win').value;if(S.win==='beat'&&!S.beats.length){status('Schlag-Raster gibt es nur bei MIDI-Dateien – nutze 0,5 s.');S.win='0.5';$('win').value='0.5'}pushHist();S.chords=detectChords();draw();persist()});
@@ -579,7 +630,7 @@ $('tb').addEventListener('change',e=>{const i=+e.target.dataset.i;if(isNaN(i))re
   status(r.raw!=null?`„${esc(r.raw)}“ als freier Text übernommen (keine Stufe berechenbar).`:`Akkord bei ${c.s.toFixed(2)} s geändert.`)});
 $('tb').addEventListener('focusin',e=>{const tr=e.target.closest('tr');document.querySelectorAll('#tb tr.cur').forEach(r=>r.classList.remove('cur'));if(tr){tr.classList.add('cur');pos=S.chords[+tr.dataset.i].s;movePh()}});
 $('main').addEventListener('click',e=>{if(tool!=='view')return;const g=e.target.closest('.chordbox');if(g){const inp=document.querySelector(`#tb input[data-i="${g.dataset.i}"]`);if(inp){inp.focus();inp.select();inp.scrollIntoView({block:'nearest'})}return}
-  const r=$('main').getBoundingClientRect();pos=Math.max(0,(e.clientX-r.left)/(CM*+$('zoom').value));movePh();if(playing){stop();play()}});
+  const r=$('main').getBoundingClientRect();pos=Math.max(0,(e.clientX-r.left)/(CM*zX()));movePh();if(playing){stop();play()}});
 $('sProj').addEventListener('click',()=>save(fname('.json'),JSON.stringify(project())));
 $('sCsv').addEventListener('click',()=>save(fname(' Akkorde.csv'),csv()));
 $('sWav').addEventListener('click',()=>exportWav().catch(e=>status('Export fehlgeschlagen: '+esc(e.message||e))));
@@ -590,15 +641,18 @@ $('sMidi').addEventListener('click',()=>{try{const mid=buildMidi();const readme=
 /* ---------- Zeichnen & Bearbeiten ---------- */
 let tool='view',drag=null,rafP=0;const M=$('main');
 function selectTool(t){tool=t;document.querySelectorAll('#tools [data-t]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.t===t)));M.classList.toggle('edit',t!=='view');M.classList.toggle('erase',t==='erase');
-  status({view:'Ansehen: in die Zeitleiste klicken setzt die Abspielposition, Akkord anklicken zum Umbenennen.',top:'<b>Rot malen:</b> mit gedrückter Maus über die Zeitleiste fahren – die Oberstimme wird an dieser Stelle neu gezeichnet und ersetzt die alten Töne.',bot:'<b>Blau malen:</b> mit gedrückter Maus fahren – die Unterstimme wird an dieser Stelle neu gezeichnet.',note:'<b>Grau: Noten:</b> auf leere Stelle klicken oder ziehen = neue Note. Note ziehen = verschieben, am rechten Ende ziehen = Länge ändern.',erase:'<b>Radieren:</b> über Noten oder Linien fahren, um sie zu löschen.'}[t])}
+  status({view:'Ansehen: Klick setzt den Laufstrich, Ziehen wählt einen Bereich aus (⌘C, ⌘X, ⌘V). Akkord anklicken zum Umbenennen.',top:'<b>Rot malen:</b> mit gedrückter Maus über die Zeitleiste fahren – die Oberstimme wird an dieser Stelle neu gezeichnet und ersetzt die alten Töne.',bot:'<b>Blau malen:</b> mit gedrückter Maus fahren – die Unterstimme wird an dieser Stelle neu gezeichnet.',note:'<b>Grau: Noten:</b> auf leere Stelle klicken oder ziehen = neue Note. Note ziehen = verschieben, am rechten Ende ziehen = Länge ändern.',erase:'<b>Radieren:</b> über Noten oder Linien fahren, um sie zu löschen.'}[t])}
 document.querySelectorAll('#tools [data-t]').forEach(b=>b.addEventListener('click',()=>selectTool(b.dataset.t)));
+$('step').addEventListener('change',()=>{const v=+$('step').value;try{localStorage.setItem('zeitraster-step',$('step').value)}catch(e){}drawRoll();
+  status(`Tonschritt: <b>${$('step').selectedOptions[0].textContent}</b>.`+(v<1?' Mach das Papier mit ↕ höher, dann triffst du die Zwischentöne leichter.':''))});
+try{const v=localStorage.getItem('zeitraster-step');if(v!=null)$('step').value=v}catch(e){}
 const snapV=()=>+$('snap').value,sn=t=>{const v=snapV();return v?Math.round(t/v)*v:t};
-function at(e){const r=M.getBoundingClientRect(),G=geom(+$('zoom').value),x=e.clientX-r.left,y=e.clientY-r.top;
-  return{t:Math.max(0,x/G.px),p:Math.max(S.minP,Math.min(S.maxP,S.maxP-Math.floor((y-G.top)/G.sh))),G,ok:y>=G.top-4&&y<=G.top+G.ph+4}}
+function at(e){const r=M.getBoundingClientRect(),G=geom(ZZ()),x=e.clientX-r.left,y=e.clientY-r.top;
+  return{t:Math.max(0,x/G.px),c:S.maxP+0.5-(y-G.top)/G.sh,p:Math.max(S.minP,Math.min(S.maxP,toStep(S.maxP+0.5-(y-G.top)/G.sh))),G,ok:y>=G.top-4&&y<=G.top+G.ph+4}}
 function soon(){if(rafP)return;rafP=requestAnimationFrame(()=>{rafP=0;drawRoll()})}
 function cutRange(list,a,b){const o=[];for(const x of list){if(x.e<=a||x.s>=b){o.push(x);continue}if(x.s<a)o.push({...x,e:a});if(x.e>b)o.push({...x,s:b})}return o}
 function mergeSeg(list){const o=[];for(const x of [...list].sort((a,b)=>a.s-b.s)){const l=o[o.length-1];if(l&&l.p===x.p&&x.s-l.e<0.001)l.e=Math.max(l.e,x.e);else o.push({...x})}return o}
-function draftPath(){const G=geom(+$('zoom').value);drag.el.setAttribute('d',drag.pts.map((q,i)=>(i?'L':'M')+(q.t*G.px).toFixed(1)+' '+(G.top+(S.maxP-q.p)*G.sh+G.sh/2).toFixed(1)).join(''))}
+function draftPath(){const G=geom(ZZ());drag.el.setAttribute('d',drag.pts.map((q,i)=>(i?'L':'M')+(q.t*G.px).toFixed(1)+' '+(G.top+(S.maxP-q.p)*G.sh+G.sh/2).toFixed(1)).join(''))}
 function cutNotes(a,b,hit){const o=[];for(const n of S.notes){const e=n.s+n.d;if(e<=a||n.s>=b||!hit(n)){o.push(n);continue}if(a-n.s>0.03)o.push({...n,d:a-n.s});if(e-b>0.03)o.push({...n,s:b,d:e-b})}S.notes=o}
 // Linienstücke, zu denen es noch keinen Ton gibt, werden zu gemalten Noten
 function linesToNotes(list){for(const x of list){let free=[{s:x.s,e:x.e,p:x.p}];for(const n of S.notes)if(n.p===x.p)free=cutRange(free,n.s,n.s+n.d);for(const f of free)if(f.e-f.s>0.03)S.notes.push({s:f.s,d:f.e-f.s,p:f.p,v:0.8,m:1})}}
@@ -624,14 +678,14 @@ function penCommit(v,pts){
 }
 function eraseAt(q){const tol=6/q.G.px;let ch=false;
   const span2=(a,b)=>{drag.a=Math.min(drag.a??a,a);drag.b=Math.max(drag.b??b,b)};
-  const gone=S.notes.filter(n=>n.p===q.p&&q.t>=n.s-tol&&q.t<=n.s+n.d+tol);
+  const gone=S.notes.filter(n=>Math.abs(n.p-q.c)<=0.5&&q.t>=n.s-tol&&q.t<=n.s+n.d+tol);
   if(gone.length){ch=true;S.notes=S.notes.filter(n=>!gone.includes(n));for(const n of gone){span2(n.s,n.s+n.d);for(const v of['top','bot'])if(S.man[v])S[v]=S[v].flatMap(x=>x.p===n.p?cutRange([x],n.s,n.s+n.d):[x])}}
   for(const v of['top','bot'])if(S[v].some(x=>q.t>=x.s-tol&&q.t<=x.e+tol&&Math.abs(x.p-q.p)<=1)){for(const x of S[v])if(q.t>=x.s-tol&&q.t<=x.e+tol){cutNotes(q.t-tol,q.t+tol,n=>n.p===x.p);span2(q.t-tol,q.t+tol)}S[v]=cutRange(S[v],q.t-tol,q.t+tol);S.man[v]=true;ch=true}
   if(ch)soon()}
 M.addEventListener('pointerdown',e=>{if(tool==='view'||e.button>0)return;const q=at(e);if(!q.ok)return;e.preventDefault();stop();
   try{M.setPointerCapture(e.pointerId)}catch(_){}pushHist();
   if(tool==='top'||tool==='bot'){const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('fill','none');el.setAttribute('stroke',colors(true)[tool]);el.setAttribute('stroke-width','4');el.setAttribute('stroke-linejoin','round');el.setAttribute('stroke-linecap','round');el.setAttribute('opacity','.75');M.querySelector('svg').append(el);drag={k:'pen',v:tool,pts:[q],el};blip(q.p);draftPath()}
-  else if(tool==='note'){const i=S.notes.findIndex(n=>n.p===q.p&&q.t>=n.s-2/q.G.px&&q.t<=n.s+n.d+2/q.G.px);
+  else if(tool==='note'){let i=-1,bd=0.5;S.notes.forEach((n,j)=>{const d=Math.abs(n.p-q.c);if(d<=bd&&q.t>=n.s-2/q.G.px&&q.t<=n.s+n.d+2/q.G.px){bd=d;i=j}});
     if(i>=0){const n=S.notes[i];drag={k:(n.s+n.d-q.t)*q.G.px<8?'resize':'move',n,o:{...n},t0:q.t,p0:q.p}}
     else{const v=snapV(),n={s:v?Math.floor(q.t/v)*v:q.t,d:v||0.5,p:q.p,v:0.75};S.notes.push(n);drag={k:'create',n};soon()}}
   else{drag={k:'erase'};eraseAt(q)}});
@@ -640,13 +694,13 @@ M.addEventListener('pointermove',e=>{if(!drag)return;const q=at(e),d=drag,n=d.n,
   else if(d.k==='erase')eraseAt(q);
   else if(d.k==='create'){n.d=Math.max(mn,sn(q.t)-n.s);soon()}
   else if(d.k==='resize'){n.d=Math.max(mn,sn(q.t)-n.s);soon()}
-  else if(d.k==='move'){n.s=Math.max(0,sn(d.o.s+q.t-d.t0));n.p=Math.max(0,Math.min(127,d.o.p+q.p-d.p0));soon()}});
+  else if(d.k==='move'){n.s=Math.max(0,sn(d.o.s+q.t-d.t0));n.p=Math.max(0,Math.min(127,q.p===d.p0?d.o.p:toStep(d.o.p+q.p-d.p0)));soon()}});
 /* Tonname am Mauszeiger und am linken Rand */
 const tip=document.createElement('div'),axt=document.createElement('div');tip.className='tip';axt.className='axt';tip.hidden=axt.hidden=true;document.body.append(tip);
 function showTone(e){const q=at(e);if(!q.ok){tip.hidden=axt.hidden=true;return}
   const p=drag&&drag.n?drag.n.p:q.p,nm=noteName(p);tip.innerHTML=`${esc(nm)}<small>${q.t.toFixed(2).replace('.',',')} s</small>`;tip.hidden=axt.hidden=false;
   const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=(e.clientX+18+w>innerWidth?e.clientX-w-14:e.clientX+18)+'px';tip.style.top=Math.max(4,e.clientY-h-10)+'px';
-  if(axt.parentNode!==$('axis'))$('axis').append(axt);axt.textContent=nm;axt.style.top=(q.G.top+(S.maxP-p+0.5)*q.G.sh)+'px'}
+  if(axt.parentNode!==$('axis'))$('axis').append(axt);axt.textContent=nm.replace(' ct','');axt.style.top=(q.G.top+(S.maxP-p+0.5)*q.G.sh)+'px'}
 for(const t of['pointerdown','pointermove'])M.addEventListener(t,showTone);
 M.addEventListener('pointerleave',()=>{if(!drag)tip.hidden=axt.hidden=true});
 $('roll').addEventListener('scroll',()=>{if(!drag)tip.hidden=axt.hidden=true},{passive:true});
@@ -663,11 +717,11 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&
   if(e.key==='Escape'&&tool!=='view')selectTool('view')});
 
 /* ---------- Krebs & Umkehrung ---------- */
-let tfDur=0;
-function tfFill(){const a=$('tfA'),b=$('tfB'),all=Math.abs(+b.value-tfDur)<0.02;tfDur=S.dur;if(!+b.value||all||+b.value>S.dur+0.001){b.value=S.dur.toFixed(2)}if(+a.value>=+b.value)a.value=0;
+let tfDur=0,tfWho=null;
+function tfFill(){const who=S.name+'|'+S.src;if(who!==tfWho){tfWho=who;$('tfA').value=0;$('tfB').value=0}const a=$('tfA'),b=$('tfB'),all=Math.abs(+b.value-tfDur)<0.02;tfDur=S.dur;if(!+b.value||all||+b.value>S.dur+0.001){b.value=S.dur.toFixed(2)}if(+a.value>=+b.value)a.value=0;
   const ax=$('tfAx'),cur=ax.value,lo=Math.max(0,S.minP),hi=Math.min(127,S.maxP);let o='';for(let p=hi;p>=lo;p--)o+=`<option value="${p}">${esc(noteName(p))}</option>`;
   ax.innerHTML=o;
-  const first=S.top.find(x=>x.e>+a.value);ax.value=cur&&+cur>=lo&&+cur<=hi?cur:String(first?first.p:Math.round((lo+hi)/2))}
+  const first=S.top.find(x=>x.e>+a.value);ax.value=cur&&+cur>=lo&&+cur<=hi?cur:String(first?Math.round(first.p):Math.round((lo+hi)/2));selDraw()}
 function transform(o){
   // o: {retro, k (Tonhöhenfaktor um Achse; -1 = Umkehrung), tr (Halbtöne), f (Zeitfaktor), name}
   const retro=!!o.retro,k=o.k??1,tr=o.tr||0,f=o.f||1;
@@ -675,7 +729,7 @@ function transform(o){
   const ax=+$('tfAx').value,app=$('tfMode').value==='append',na=app?Math.ceil(S.dur*4)/4+0.5:a,nb=na+(b-a)*f,shift=app?0:nb-b;
   stop();pushHist();const oldDur=S.dur;
   const tm=t=>na+((retro?a+b-t:t)-a)*f,T=(s,e)=>{const x=tm(s),y=tm(e);return x<y?[x,y]:[y,x]};
-  const P=p=>Math.max(0,Math.min(127,Math.round(ax+(p-ax)*k)+tr)),PC=pc=>((Math.round(ax+(pc-ax)*k)+tr)%12+12)%12;
+  const P=p=>Math.max(0,Math.min(127,rnd((Math.abs(k)===1?ax+(p-ax)*k:toStep(ax+(p-ax)*k))+tr))),PC=pc=>(Math.round(ax+(pc-ax)*k+tr)%12+12)%12;
   const inR=x=>x.s>=a-1e-6&&x.s<b-1e-6,after=x=>x.s>=b-1e-6,mv=x=>({...x,s:x.s+shift,...(x.e!=null?{e:x.e+shift}:{})});
   // Noten
   const sel=S.notes.filter(inR),before=S.notes.filter(n=>n.s<a-1e-6),aft=S.notes.filter(after);
@@ -709,15 +763,60 @@ function transform(o){
 $('tfR').addEventListener('click',()=>transform({retro:true,name:'Krebs'}));
 $('tfI').addEventListener('click',()=>transform({k:-1,name:'Umkehrung (Achse '+noteName(+$('tfAx').value)+')'}));
 $('tfRI').addEventListener('click',()=>transform({retro:true,k:-1,name:'Krebs der Umkehrung'}));
-$('tfTr').addEventListener('click',()=>{const t=Math.round(+$('tfT').value||0);if(t)transform({tr:t,name:`Transposition um ${t>0?'+':''}${t} Halbtöne`})});
+$('tfTr').addEventListener('click',()=>{const t=Math.round((+$('tfT').value||0)*100)/100;if(t)transform({tr:t,name:`Transposition um ${t>0?'+':''}${String(t).replace('.',',')} Halbtöne`})});
 $('tfSp').addEventListener('click',()=>{const k=+$('tfK').value;transform({k,name:(k>1?'Spreizung':'Stauchung')+' ×'+String(k).replace('.',',')})});
 $('tfAug').addEventListener('click',()=>transform({f:2,name:'Augmentation ×2'}));
 $('tfDim').addEventListener('click',()=>transform({f:0.5,name:'Diminution ×½'}));
 $('tfSt').addEventListener('click',()=>{const f=+$('tfF').value;transform({f,name:'Zeitdehnung ×'+$('tfF').selectedOptions[0].textContent.slice(1)})});
 $('tfAll').addEventListener('click',()=>{$('tfA').value=0;$('tfB').value=S.dur.toFixed(2);tfFill()});
+
+/* ---------- Bereich, Kopieren, Einfügen ---------- */
+function range(){const a=Math.max(0,+$('tfA').value||0),b=Math.min(S.dur,+$('tfB').value||S.dur);return{a,b,ok:b-a>0.01,all:a<0.01&&b>S.dur-0.02}}
+function selDraw(){const q=range();selEl.hidden=q.all||!q.ok;selEl.style.left=q.a*pxs()+'px';selEl.style.width=(q.b-q.a)*pxs()+'px'}
+function setRange(a,b){$('tfA').value=+a.toFixed(3);$('tfB').value=+b.toFixed(3);selDraw()}
+const sec=t=>t.toFixed(2).replace('.',',');
+for(const id of['tfA','tfB'])$(id).addEventListener('input',selDraw);
+let clip=null,pull=null,pulled=false;
+function copySel(){const{a,b,ok,all}=range();if(!ok||!(S.notes.length||S.top.length||S.bot.length)){status('Hier gibt es nichts zu kopieren.');return false}
+  const part=l=>l.filter(x=>x.e>a+1e-6&&x.s<b-1e-6).map(x=>({...x,s:Math.max(x.s,a)-a,e:Math.min(x.e,b)-a})).filter(x=>x.e-x.s>0.01);
+  clip={len:b-a,man:S.man.top||S.man.bot,top:part(S.top),bot:part(S.bot),chords:part(S.chords),notes:part(S.notes.map(n=>({...n,e:n.s+n.d}))).map(({s,e,p,v})=>({s,d:e-s,p,v}))};
+  $('cpV').disabled=false;status(`<b>${all?'Ganzes Stück':sec(a)+' bis '+sec(b)+' s'}</b> kopiert (${clip.notes.length} Noten). Klick an die Zielstelle und drück ⌘V.`);return true}
+function cutSel(){const{a,b,all}=range();if(all){status('Zieh erst mit der Maus einen Bereich auf, dann lässt er sich ausschneiden.');return}
+  if(!copySel())return;stop();pushHist();S.len=Math.max(S.len||0,S.dur);
+  cutNotes(a,b,()=>true);for(const v of['top','bot'])if(S.man[v])S[v]=cutRange(S[v],a,b);
+  S.chords=[...cutRange(S.chords,a,b),{s:a,e:b,root:null,q:'',bass:null}].sort((x,y)=>x.s-y.s);
+  analyse(true);draw();persist();status(`<b>${sec(a)} bis ${sec(b)} s</b> ausgeschnitten, die Lücke bleibt stehen. ⌘V fügt am Laufstrich ein.`+(srcBuf?' Die Aufnahme selbst bleibt unverändert.':''))}
+function pasteSel(){if(!clip){status('Es ist noch nichts kopiert. Zieh einen Bereich auf und drück ⌘C.');return}
+  stop();pushHist();const t=Math.max(0,sn(pos)),e=t+clip.len,mv=x=>({...x,s:x.s+t,...(x.e!=null?{e:x.e+t}:{})}),leer=!S.notes.some(n=>n.s<e-1e-6&&n.s+n.d>t+1e-6);
+  const nn=clip.notes.map(n=>({...mv(n),m:1}));for(const n of nn)cutNotes(n.s,n.s+n.d,x=>x.p===n.p&&!nn.includes(x));S.notes=[...S.notes,...nn].sort((x,y)=>x.s-y.s||x.p-y.p);
+  if(clip.man||S.man.top||S.man.bot){for(const v of['top','bot']){let l=S[v];for(const x of clip[v])l=cutRange(l,x.s+t,x.e+t);S[v]=mergeSeg([...l,...clip[v].map(mv)])}S.man={top:true,bot:true}}
+  if(leer)S.chords=[...cutRange(S.chords,t,e),...clip.chords.map(mv)].sort((x,y)=>x.s-y.s);
+  analyse(true);if(!leer)rechord(t,e);S.len=Math.max(S.len||0,e);S.dur=Math.max(S.dur,e);
+  pos=e;draw();setRange(t,e);persist();showPos();
+  status(`Eingefügt von <b>${sec(t)} bis ${sec(e)} s</b>. Der Abschnitt ist gleich ausgewählt, z. B. für Krebs. Noch einmal ⌘V setzt ihn dahinter.`+(srcBuf?' In der Aufnahme klingt er mit „+ Gemaltes“ dazu.':''))}
+$('cpC').addEventListener('click',copySel);$('cpX').addEventListener('click',cutSel);$('cpV').addEventListener('click',pasteSel);
+// ⌘C/⌘X/⌘V: in Textfeldern bleibt alles beim Alten. Kommt der Befehl doppelt (Taste und Mac-Menü), zählt er einmal.
+let lastEdit=[0,''];
+window.zrEdit=k=>{const el=document.activeElement;if(el&&el.matches('textarea,input:not([type=range]):not([type=checkbox]):not([type=file])'))return false;
+  if(k==='copy'&&String(getSelection()))return false;const n=performance.now();if(lastEdit[1]===k&&n-lastEdit[0]<150)return true;lastEdit=[n,k];({copy:copySel,cut:cutSel,paste:pasteSel})[k]();return true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!range().all){$('tfAll').click();status('Auswahl aufgehoben.');return}
+  const k=(e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&{c:'copy',x:'cut',v:'paste'}[e.key.toLowerCase()];if(!k)return;if(e.repeat&&k!=='paste')return;if(window.zrEdit(k))e.preventDefault()});
+// Bereich mit der Maus aufziehen (Werkzeug „Ansehen“)
+function pullTo(){if(!pull)return;const r=$('roll'),q=r.getBoundingClientRect(),o=pull.x<q.left+GUT?pull.x-q.left-GUT:pull.x>q.right-20?pull.x-q.right+20:0;
+  cancelAnimationFrame(pull.raf);if(o&&pull.on){r.scrollLeft+=o*0.35;pull.raf=requestAnimationFrame(pullTo)}
+  if(!pull.on&&Math.abs(pull.x-pull.x0)<5)return;pull.on=pulled=true;
+  const t=Math.max(0,Math.min(S.dur,sn((Math.max(q.left+GUT,Math.min(q.right,pull.x))-M.getBoundingClientRect().left)/pxs()))),t0=Math.min(S.dur,sn(pull.t)),a=Math.min(t,t0),b=Math.max(t,t0);
+  if(b-a>0.01){setRange(a,b);status(`Ausgewählt: <b>${sec(a)} bis ${sec(b)} s</b>. ⌘C kopiert, ⌘X schneidet aus, die Werkzeuge rechts wirken nur hier.`)}}
+M.addEventListener('pointerdown',e=>{pulled=false;const el=document.activeElement;if(el&&el!==document.body)el.blur();if(tool!=='view'||e.button>0||e.pointerType==='touch'||scrub)return;
+  pull={x:e.clientX,x0:e.clientX,t:Math.max(0,(e.clientX-M.getBoundingClientRect().left)/pxs()),raf:0,on:false}});
+addEventListener('pointermove',e=>{if(pull){pull.x=e.clientX;pullTo()}});
+for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(pull){cancelAnimationFrame(pull.raf);pull=null}});
+M.addEventListener('click',e=>{if(pulled){pulled=false;e.stopImmediatePropagation()}},true);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
+try{if(localStorage.getItem('zeitraster-komp')==='zu')$('komp').open=false}catch(e){}
+$('komp').addEventListener('toggle',()=>{try{localStorage.setItem('zeitraster-komp',$('komp').open?'auf':'zu')}catch(e){}});
 try{const n=localStorage.getItem('zeitraster-names');if(n)$('names').value=n}catch(e){}
 let restored=false;try{const P=JSON.parse(localStorage.getItem('zeitraster-last')||'null');if(P&&P.app==='zeitraster'&&P.notes&&P.notes.length){loadProject(P);restored=true;status(`Letzte Analyse <b>${esc(S.name)}</b> wiederhergestellt.`);
   if(P.rec)lastRec().then(async x=>{if(!x||x.name!==P.rec||srcBuf||S.name!==(P.name||''))return;try{await attach(x.name,x.buf,true);status(`<b>${esc(S.name)}</b> ist wieder da, mit Aufnahme und Bearbeitung.`)}catch(e){}})}}catch(e){}

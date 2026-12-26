@@ -24,12 +24,30 @@ HÖREN UND MALEN
 - Gemalte Töne ersetzen die Stimme an dieser Stelle und ändern die
   Akkorde. In der Aufnahme klingen sie mit "+ Gemaltes" dazu.
 
+PAPIER
+- Regler neben "Papier": <-> macht es breiter, der andere höher.
+  Der Knopf daneben stellt 1 s = 1 cm wieder her.
+- "Tonschritt" schaltet auf Vierteltöne, Sechsteltöne, Achteltöne
+  oder frei (Cent) um.
+
+KOPIEREN UND EINFÜGEN
+1. "Ansehen" wählen und mit der Maus einen Bereich aufziehen.
+2. Cmd-C kopiert, Cmd-X schneidet aus.
+3. Zielstelle anklicken, Cmd-V fügt am roten Laufstrich ein.
+- Eingefügtes legt sich über das, was dort steht. Nichts verschiebt
+  sich, auch beim Ausschneiden nicht.
+- Esc hebt die Auswahl auf, Cmd-Z macht rückgängig.
+- Die Aufnahme selbst wird beim Kopieren nicht verändert.
+
 BEWEGEN UND VERWANDELN
 - Den Rahmen in der kleinen Übersicht ziehen oder die Knöpfe Anfang,
-  Zurück, Weiter und Ende benutzen.
+  5 s zurück, 5 s weiter und Ende benutzen.
+- Das Feld "Komposition" oben rechts enthält Krebs, Umkehrung,
+  Spreizen, Transponieren und Dehnen. Sie wirken auf den gewählten
+  Bereich. Ein Klick auf den Titel klappt das Feld auf und zu.
 - Krebs, Transponieren und Dehnen verwandeln auch die Aufnahme.
   "Klang (.wav)" speichert, was gerade zu hören ist.
-- Umkehrung und Spreizung wirken nur auf die Noten.
+- Umkehrung und Spreizen wirken nur auf die Noten.
 
 GUT ZU WISSEN
 - Alles läuft auf dem eigenen Mac, ohne Internet.
