@@ -91,6 +91,12 @@
         // Laufstrich ziehen
         const zieh = (t, x) => (t === 'pointerdown' ? $('ph').querySelector('i') : window).dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: 0, pointerId: 79, clientX: svg().left + x * cm, clientY: R.top + 10 })); $('nHome').click(); await wait(300);
         zieh('pointerdown', 0); zieh('pointermove', 1.5); const p1 = parseFloat($('ph').style.left) / cm; zieh('pointermove', .5); const p2 = parseFloat($('ph').style.left) / cm; zieh('pointerup', .5); ok(Math.abs(p1 - 1.5) < .05 && Math.abs(p2 - .5) < .05, 'Laufstrich ziehen: ' + p1.toFixed(2) + ' s, zurück auf ' + p2.toFixed(2) + ' s');
+        // Audiomaterial: Umkehrung klingt mit den Teiltönen der Aufnahme, nicht nach Midi
+        hoch('0'); $('step').value = '1'; $('step').dispatchEvent(new Event('change')); await wait(200);
+        const m = $('mat'), an = v => { if (m.checked !== v) m.click(); }; $('srcN').click(); an(true); $('hear').value = 'all'; $('tfAx').value = '60'; $('tfI').click(); await wait(200);
+        const mt = await kl(); an(false); const mi = await kl(); an(true); // G2 (43) wird F5 (77), 2. Teilton: Aufnahme 0,4, Midi fast 0
+        ok(pegel(mt, hz(77), 1.3) > 20 * pegel(mt, hz(77.5), 1.3), 'Umkehrung aus Audiomaterial: Tonhöhe stimmt'); ok(pegel(mt, hz(89), 1.3) / pegel(mt, hz(77), 1.3) > 5 * pegel(mi, hz(89), 1.3) / pegel(mi, hz(77), 1.3), 'Klangfarbe kommt aus der Aufnahme');
+        $('undo').click(); await wait(300); $('srcA').click(); await wait(100);
         hoch('0'); $('step').value = '1'; $('step').dispatchEvent(new Event('change')); await wait(200);
         document.querySelector('[data-t=view]').click();
         const rec = await new Promise(r => { const q = indexedDB.open('zeitraster', 1); q.onerror = () => r(null); q.onsuccess = () => { try { const g = q.result.transaction('rec').objectStore('rec').get('last'); g.onsuccess = () => r(g.result); g.onerror = () => r(null); } catch (e) { r(null); } }; }); ok(rec && rec.name === 'Test.wav' && rec.buf.byteLength > 1e5, 'Aufnahme bleibt in der App gespeichert');

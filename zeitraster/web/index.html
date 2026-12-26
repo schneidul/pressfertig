@@ -64,6 +64,7 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
     <label class="btn pri">Datei öffnen…<input id="file" type="file" accept=".mid,.midi,.wav,.mp3,.ogg,.flac,.m4a,.aac,.json,audio/*" hidden></label>
     <span class="seg" role="group" aria-label="Abspielen"><button id="nHome" title="Zum Anfang (Pos1 / fn ←)">⏮ Anfang</button><button id="nPrev" title="Laufstrich 5 Sekunden zurück (←)">◀ 5 s</button><button id="play" class="go" title="Abspielen / Stopp (Leertaste)">▶ Abspielen</button><button id="nNext" title="Laufstrich 5 Sekunden weiter (→)">5 s ▶</button><button id="nEnd" title="Zum Ende (Ende / fn →)">Ende ⏭</button></span>
     <span class="seg" role="group" aria-label="Was du hörst"><button id="srcA" aria-pressed="false" title="Deine Aufnahme hören (A)">Aufnahme</button><button id="srcN" aria-pressed="true" title="Die erkannten und gemalten Noten hören (A)">Noten</button></span>
+    <label class="chk" id="matL" title="Alle Töne entstehen aus Tönen deiner Aufnahme. Ausgeschaltet klingen sie nach Midi."><input type="checkbox" id="mat">Audiomaterial</label>
     <label class="chk" id="mixL" hidden title="Gemalte Töne zur Aufnahme dazuspielen"><input type="checkbox" id="mix" checked>+ Gemaltes</label>
     <input type="file" id="file2" accept=".wav,.mp3,.ogg,.flac,.m4a,.aac,audio/*" hidden>
     <select id="hear" aria-label="Welche Noten abspielen"><option value="all">Alle Noten</option><option value="outer">Ober- + Unterstimme</option><option value="chords">Akkorde</option></select>
@@ -165,7 +166,7 @@ tr.cur td{background:var(--g1)}
     <dl class="facts" id="facts"></dl>
     <div class="tools" style="margin-top:12px"><span class="lab" style="font-size:14px;color:var(--mut)">Tonart</span><select id="key" aria-label="Tonart"></select></div>
     <h2 style="margin-top:26px">Was die Kompositionswerkzeuge tun</h2>
-    <p class="note">Die Werkzeuge stehen oben rechts im Feld „Komposition“. Krebs = rückwärts, Umkehrung = Intervalle an der Achse gespiegelt, Spreizung = Abstand jedes Tons zur Achse vervielfacht (×0,5 staucht). Augmentation/Diminution verlängern bzw. verkürzen alle Dauern; was danach kommt, rückt mit. Wirkt auf graue Noten, beide Linien und die Akkorde. Krebs, Transponieren und alle Zeit-Werkzeuge verwandeln auch die Aufnahme selbst. Umkehrung und Spreizung gehen nur mit den Noten, weil in einer Aufnahme alle Töne zusammenkleben. Mit ↶ rückgängig.</p>
+    <p class="note">Die Werkzeuge stehen oben rechts im Feld „Komposition“. Krebs = rückwärts, Umkehrung = Intervalle an der Achse gespiegelt, Spreizung = Abstand jedes Tons zur Achse vervielfacht (×0,5 staucht). Augmentation/Diminution verlängern bzw. verkürzen alle Dauern; was danach kommt, rückt mit. Wirkt auf graue Noten, beide Linien und die Akkorde. Krebs, Transponieren und alle Zeit-Werkzeuge verwandeln auch die Aufnahme selbst. Umkehrung und Spreizung wirken auf die Noten. Mit dem Häkchen „Audiomaterial“ klingen sie trotzdem mit den Tönen deiner Aufnahme, sonst nach Midi. Mit ↶ rückgängig.</p>
     <p class="note">Kopieren: mit „Ansehen“ einen Bereich aufziehen, ⌘C, Zielstelle anklicken, ⌘V. Eingefügtes legt sich über das, was dort steht, und verschiebt nichts. Die Aufnahme selbst wird dabei nicht verändert.</p>
     <h2 style="margin-top:22px">Speichern</h2>
     <div class="save">
@@ -186,6 +187,7 @@ tr.cur td{background:var(--g1)}
 
 <script src="lib/Midi.js"></script>
 <script src="lib/klang.js"></script>
+<script src="lib/material.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -203,6 +205,28 @@ const FLATKEYS={maj:[5,10,3,8,1,6],min:[2,7,0,5,10,3]};
 let S={name:'',src:'',notes:[],beats:[],tempos:[],ppq:480,key:null,autoKey:null,win:'0.5',chords:[],top:[],bot:[],dur:0,minP:48,maxP:84,man:{top:false,bot:false},len:0,guided:true};
 let srcBuf=null,ops=[],rendN=0,rendering=false;const rendered=new Map();
 let listen='notes',wantOps=[],recName='';
+/* ---------- Audiomaterial: Töne aus der Aufnahme statt Midi-Klang ---------- */
+let recN=null,matBox=null,matBuf=null,matKey='',matWant=true,matAsk=false,prepN=0,prep=false;
+try{matWant=localStorage.getItem('zeitraster-material')!=='aus'}catch(e){}
+const matOn=()=>matWant&&!!srcBuf;
+function matShow(){$('mat').checked=matOn()}
+function matDrop(){matBox=matBuf=null;matKey=''}
+async function matOpen(){ // braucht die Liste der Töne in der Originalaufnahme
+  if(!recN){const b=srcBuf,l=await recog(b,recName||'Aufnahme');if(srcBuf!==b)return null;recN=l.map(n=>[n.s,n.d,n.p,n.v]);matBox=null;
+    if(S.src==='audio'&&!ops.length)for(const n of S.notes)if(!n.m&&n.q==null){const i=recN.findIndex(x=>x[2]===n.p&&Math.abs(x[0]-n.s)<0.03);if(i>=0)n.q=i}persist()}
+  return matBox||(matBox=Material.open(srcBuf,recN))}
+function matList(mode){
+  const g=n=>n.q!=null&&!n.m?1:0.35+0.8*n.v,line=x=>{const n=S.notes.find(n=>n.p===x.p&&n.s<x.e-1e-3&&n.s+n.d>x.s+1e-3);return{s:x.s,d:x.e-x.s,p:x.p,q:n&&n.q,g:1}};
+  return mode==='outer'?[...S.top,...S.bot].map(line):mode==='chords'?S.chords.flatMap(c=>voicing(c).map(p=>({s:c.s,d:c.e-c.s,p,g:0.7}))):(mode==='orig'?S.notes.filter(n=>n.m):S.notes).map(n=>({s:n.s,d:n.d,p:n.p,q:n.q,g:g(n)}))}
+const matNeed=mode=>matOn()&&(mode!=='orig'||$('mix').checked&&S.notes.some(n=>n.m));
+async function matMake(mode){ // liefert die fertige Tonspur oder null (abgebrochen)
+  const l=matList(mode),key=JSON.stringify([S.dur,l]);if(matBuf&&key===matKey)return matBuf;
+  const my=++prepN,bar=$('prog').firstElementChild;prep=true;$('play').textContent='■ Abbrechen';$('prog').style.display='block';bar.style.width='0';
+  try{status('Die Töne werden aus der Aufnahme gebildet …');const box=await matOpen();if(!box||my!==prepN)return null;
+    if(box.leer)throw new Error('In dieser Aufnahme wurden keine Töne erkannt');
+    status('Die Töne werden aus der Aufnahme gebildet …');$('prog').style.display='block';
+    const b=await box.render(l,S.dur,p=>{if(my!==prepN)return false;bar.style.width=(p*100).toFixed(0)+'%'});if(!b||my!==prepN)return null;matBuf=b;matKey=key;return b}
+  finally{if(my===prepN){prep=false;$('prog').style.display='none';if(!playing)$('play').textContent='▶ Abspielen'}}}
 function setSrc(m){const go=!!playing&&m!==listen;if(go)stop();listen=m;$('srcA').setAttribute('aria-pressed',String(m==='audio'));$('srcN').setAttribute('aria-pressed',String(m==='notes'));$('hear').hidden=m==='audio';$('mixL').hidden=m!=='audio';if(go)play()}
 // Die Aufnahme bleibt in der App liegen, damit sie nach dem nächsten Start noch da ist.
 function shelf(fn,mode){return new Promise((ok,no)=>{const q=indexedDB.open('zeitraster',1);q.onupgradeneeded=()=>q.result.createObjectStore('rec');q.onerror=()=>no(q.error);
@@ -211,9 +235,9 @@ const keepRec=(name,buf)=>shelf(o=>o.put({name,buf},'last'),'readwrite').catch((
 async function decode(buf){const ac=new (window.AudioContext||window.webkitAudioContext)();try{return await ac.decodeAudioData(buf.slice(0))}finally{ac.close()}}
 // Aufnahme zur vorhandenen Analyse legen, ohne neu zu erkennen
 async function attach(name,buf,quiet){
-  if(!quiet)status(`Aufnahme <b>${esc(name)}</b> wird dazugeladen …`);const o=wantOps,dec=await decode(buf);setAudio(dec);ops=o;recName=name;if(!quiet)keepRec(name,buf);
-  await renderAudio();setSrc('audio');persist();status(`Aufnahme <b>${esc(name)}</b> ist dabei, deine Bearbeitung bleibt unverändert.`)}
-function setAudio(b){wantOps=[];if(!b)setSrc('notes');srcBuf=b;ops=[];rendered.clear();rendN++;rendering=false;audioBuf=b}
+  if(!quiet)status(`Aufnahme <b>${esc(name)}</b> wird dazugeladen …`);const o=wantOps,old=recN,gleich=name===P0rec,dec=await decode(buf);setAudio(dec);ops=o;recName=name;if(gleich)recN=old;else for(const n of S.notes)delete n.q;if(!quiet)keepRec(name,buf);
+  await renderAudio();setSrc(quiet&&S.src!=='audio'?'notes':'audio');persist();status(`Aufnahme <b>${esc(name)}</b> ist dabei, deine Bearbeitung bleibt unverändert.`)}
+function setAudio(b){wantOps=[];if(!b)setSrc('notes');srcBuf=b;recN=null;matDrop();matShow();ops=[];rendered.clear();rendN++;rendering=false;audioBuf=b}
 async function renderAudio(done){ // rechnet die Schritte auf der Originalaufnahme nach; Zwischenstände bleiben für ↶ liegen
   const my=++rendN,key=k=>JSON.stringify(ops.slice(0,k)),want=ops.slice(),bar=$('prog').firstElementChild;if(!srcBuf){audioBuf=null;rendering=false;return}
   let k=want.length;while(k>0&&!rendered.has(key(k)))k--;let b=k?rendered.get(key(k)):srcBuf;
@@ -431,6 +455,7 @@ function status(h){$('status').innerHTML=h}
 function setNotes(notes,meta){
   P0rec='';
   S={...S,...meta,notes:notes.filter(n=>n.d>0.01).map(n=>({s:+n.s,d:+n.d,p:Math.round(n.p),v:Math.max(0,Math.min(1,+n.v))})).sort((a,b)=>a.s-b.s||a.p-b.p),key:null,chords:[],man:{top:false,bot:false},len:0};
+  if(meta.src==='audio'){recN=S.notes.map(n=>[+n.s.toFixed(4),+n.d.toFixed(4),n.p,+n.v.toFixed(3)]);matDrop();S.notes.forEach((n,i)=>{n.q=i})}
   if(S.win==='beat'&&!S.beats.length)S.win='0.5';$('win').value=S.win;
   hist=[];$('undo').disabled=true;pos=0;analyse(false);draw();persist();
 }
@@ -447,11 +472,8 @@ async function loadFile(f){
   }catch(e){status(`Konnte <b>${esc(f.name)}</b> nicht lesen: ${esc(e.message||e)}`)}
 }
 let bpMod=null;
-async function loadAudio(name,buf){
-  if(!srcBuf&&S.src==='audio'&&S.name===name&&S.notes.length){await attach(name,buf);return}
-  const prog=$('prog'),bar=prog.firstElementChild;prog.style.display='block';bar.style.width='0';
-  status(`Audio <b>${esc(name)}</b> wird dekodiert …`);
-  const ac=new (window.AudioContext||window.webkitAudioContext)();const dec=await ac.decodeAudioData(buf.slice(0));ac.close();setAudio(dec);
+async function recog(dec,name){
+  const prog=$('prog'),bar=prog.firstElementChild;prog.style.display='block';
   const len=Math.ceil(dec.duration*22050),off=new OfflineAudioContext(1,len,22050),src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start();
   const mono=await off.startRendering();
   status(`Tonhöhen-Erkennung wird geladen (einmalig, ca. 2&nbsp;MB) …`);
@@ -464,13 +486,20 @@ async function loadAudio(name,buf){
   await bp.evaluateModel(mono,(f,o,c)=>{fr.push(...f);on.push(...o);co.push(...c)},p=>{bar.style.width=(p*100).toFixed(0)+'%';status(`Erkenne Tonhöhen in <b>${esc(name)}</b> … ${(p*100).toFixed(0)} %`)});
   const ev=noteFramesToTime(addPitchBendsToNoteEvents(co,outputToNotesPoly(fr,on,0.5,0.3,11)));
   const notes=ev.filter(n=>n.amplitude>0.2).map(n=>({s:n.startTimeSeconds,d:n.durationSeconds,p:n.pitchMidi,v:Math.min(1,n.amplitude)}));
-  prog.style.display='none';
+  prog.style.display='none';return notes.filter(n=>n.d>0.01).map(n=>({...n,p:Math.round(n.p)})).sort((a,b)=>a.s-b.s||a.p-b.p);
+}
+async function loadAudio(name,buf){
+  if(!srcBuf&&S.src==='audio'&&S.name===name&&S.notes.length){await attach(name,buf);return}
+  const prog=$('prog'),bar=prog.firstElementChild;prog.style.display='block';bar.style.width='0';
+  status(`Audio <b>${esc(name)}</b> wird dekodiert …`);
+  const ac=new (window.AudioContext||window.webkitAudioContext)();const dec=await ac.decodeAudioData(buf.slice(0));ac.close();setAudio(dec);
+  const notes=await recog(dec,name);
   setNotes(notes,{name,src:'audio',beats:[],tempos:[],ppq:480,ts:[4,4],win:'0.5',guided:true});recName=name;keepRec(name,buf);setSrc('audio');persist();
   status(`<b>${esc(name)}</b>: ${notes.length} Noten erkannt. Audio-Erkennung ist eine Schätzung – Akkorde lassen sich unten korrigieren.`);
 }
 let P0rec='';
-function project(){return{app:'zeitraster',v:2,rec:srcBuf?recName:(P0rec||undefined),ops:srcBuf?ops:wantOps,name:S.name,src:S.src,win:S.win,key:S.key,beats:S.beats,tempos:S.tempos,ppq:S.ppq,ts:S.ts,man:S.man,len:S.len,guided:S.guided,top:S.top.map(x=>[+x.s.toFixed(4),+x.e.toFixed(4),x.p]),bot:S.bot.map(x=>[+x.s.toFixed(4),+x.e.toFixed(4),x.p]),notes:S.notes.map(n=>[+n.s.toFixed(4),+n.d.toFixed(4),n.p,+n.v.toFixed(3),...(n.m?[1]:[])]),chords:S.chords.map(c=>({...c,s:+c.s.toFixed(4),e:+c.e.toFixed(4)}))}}
-function loadProject(P){setAudio(null);wantOps=P.ops||[];P0rec=P.rec||'';S={...S,name:P.name||'',src:P.src||'',win:P.win||'0.5',beats:P.beats||[],tempos:P.tempos||[],ppq:P.ppq||480,ts:P.ts||[4,4],man:P.man||{top:false,bot:false},len:P.len||0,guided:P.guided??P.src==='audio',top:(P.top||[]).map(a=>({s:a[0],e:a[1],p:a[2]})),bot:(P.bot||[]).map(a=>({s:a[0],e:a[1],p:a[2]})),notes:(P.notes||[]).map(a=>({s:a[0],d:a[1],p:a[2],v:a[3],...(a[4]?{m:1}:{})})),key:P.key||null,chords:P.chords||[]};
+function project(){return{app:'zeitraster',v:2,rec:srcBuf?recName:(P0rec||undefined),ops:srcBuf?ops:wantOps,name:S.name,src:S.src,win:S.win,key:S.key,beats:S.beats,tempos:S.tempos,ppq:S.ppq,ts:S.ts,man:S.man,len:S.len,guided:S.guided,top:S.top.map(x=>[+x.s.toFixed(4),+x.e.toFixed(4),x.p]),bot:S.bot.map(x=>[+x.s.toFixed(4),+x.e.toFixed(4),x.p]),notes:S.notes.map(n=>[+n.s.toFixed(4),+n.d.toFixed(4),n.p,+n.v.toFixed(3),...(n.m||n.q!=null?[n.m?1:0]:[]),...(n.q!=null?[n.q]:[])]),rn:recN||undefined,chords:S.chords.map(c=>({...c,s:+c.s.toFixed(4),e:+c.e.toFixed(4)}))}}
+function loadProject(P){setAudio(null);wantOps=P.ops||[];P0rec=P.rec||'';recN=P.rn||null;S={...S,name:P.name||'',src:P.src||'',win:P.win||'0.5',beats:P.beats||[],tempos:P.tempos||[],ppq:P.ppq||480,ts:P.ts||[4,4],man:P.man||{top:false,bot:false},len:P.len||0,guided:P.guided??P.src==='audio',top:(P.top||[]).map(a=>({s:a[0],e:a[1],p:a[2]})),bot:(P.bot||[]).map(a=>({s:a[0],e:a[1],p:a[2]})),notes:(P.notes||[]).map(a=>({s:a[0],d:a[1],p:a[2],v:a[3],...(a[4]?{m:1}:{}),...(a[5]!=null&&P.rn?{q:a[5]}:{})})),key:P.key||null,chords:P.chords||[]};
   if(!(P.v>1))for(const v of['top','bot'])if(S.man[v])linesToNotes(S[v]);
   $('win').value=S.win;hist=[];$('undo').disabled=true;analyse(S.chords.length>0);draw();persist()}
 function persist(){try{localStorage.setItem('zeitraster-last',JSON.stringify(project()))}catch(e){}}
@@ -485,29 +514,37 @@ function demo(){
 }
 
 /* ---------- Abspielen ---------- */
-function stop(){if(playing){try{playing.ctx.close()}catch(e){}cancelAnimationFrame(playing.raf);playing=null}$('play').textContent='▶ Abspielen'}
-function sound(ctx,out,mode,t0,start){
+function stop(){if(prep){prepN++;prep=false;$('prog').style.display='none'}if(playing){try{playing.ctx.close()}catch(e){}cancelAnimationFrame(playing.raf);playing=null}$('play').textContent='▶ Abspielen'}
+function sound(ctx,out,mode,t0,start,mat){
   const master=ctx.createGain();master.gain.value=mode==='orig'?1.6:0.5;master.connect(out);
   const tone=(p,s,d,v)=>{if(s+d<=start)return;const o=ctx.createOscillator(),g=ctx.createGain(),at=t0+Math.max(0,s-start),len=Math.max(0.05,d-Math.max(0,start-s));
     o.type='triangle';o.frequency.value=440*2**((p-69)/12);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(0.12*(0.3+v),at+0.01);g.gain.setTargetAtTime(0.05*(0.3+v),at+0.05,0.3);g.gain.setTargetAtTime(0,at+len,0.04);
     o.connect(g).connect(master);o.start(at);o.stop(at+len+0.3)};
-  if(mode==='orig'){const b=ctx.createBufferSource();b.buffer=audioBuf;b.connect(out);b.start(t0,start);if($('mix').checked)for(const n of S.notes)if(n.m)tone(n.p,n.s,n.d,n.v)}
+  if(mat){const b=ctx.createBufferSource();b.buffer=mat;b.connect(out);b.start(t0,start);if(mode!=='orig')return}
+  if(mode==='orig'){const b=ctx.createBufferSource();b.buffer=audioBuf;b.connect(out);b.start(t0,start);if(!mat&&$('mix').checked)for(const n of S.notes)if(n.m)tone(n.p,n.s,n.d,n.v)}
   else if(mode==='outer'){for(const s of S.top)tone(s.p,s.s,s.e-s.s,0.8);for(const s of S.bot)tone(s.p,s.s,s.e-s.s,0.8)}
   else if(mode==='chords'){for(const c of S.chords)voicing(c).forEach(p=>tone(p,c.s,c.e-c.s,0.5))}
   else for(const n of S.notes)tone(n.p,n.s,n.d,n.v);
 }
-let blipC=null;function blip(p){try{blipC=blipC||new (window.AudioContext||window.webkitAudioContext)();const t=blipC.currentTime,o=blipC.createOscillator(),g=blipC.createGain();o.type='triangle';o.frequency.value=440*2**((p-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.1,t+0.01);g.gain.setTargetAtTime(0,t+0.09,0.04);o.connect(g).connect(blipC.destination);o.start(t);o.stop(t+0.35)}catch(e){}}
+let blipC=null;function blip(p){try{blipC=blipC||new (window.AudioContext||window.webkitAudioContext)();
+  if(matOn()){if(!recN)return;const m=(matBox||(matBox=Material.open(srcBuf,recN))).blip(p);if(m){const b=blipC.createBufferSource();b.buffer=m;b.connect(blipC.destination);b.start()}return}
+  const t=blipC.currentTime,o=blipC.createOscillator(),g=blipC.createGain();o.type='triangle';o.frequency.value=440*2**((p-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.1,t+0.01);g.gain.setTargetAtTime(0,t+0.09,0.04);o.connect(g).connect(blipC.destination);o.start(t);o.stop(t+0.35)}catch(e){}}
 async function exportWav(){
   if(listen==='audio'&&rendering){status('Die Aufnahme wird noch verwandelt, einen Moment …');return}
-  const mode=listen==='audio'&&audioBuf?'orig':$('hear').value,sr=audioBuf?audioBuf.sampleRate:44100,len=Math.max(mode==='orig'?audioBuf.length:0,mode==='orig'&&!($('mix').checked&&S.notes.some(n=>n.m))?0:Math.ceil((S.dur+0.5)*sr));
-  status('Klang wird gerechnet …');const c=new OfflineAudioContext(mode==='orig'?Math.min(2,audioBuf.numberOfChannels):1,Math.max(1,len),sr);sound(c,c.destination,mode,0,0);const b=await c.startRendering();
+  const mode=listen==='audio'&&audioBuf?'orig':$('hear').value,need=matNeed(mode),mat=need?await matMake(mode):null;if(need&&!mat){status('Abgebrochen.');return}
+  const sr=audioBuf?audioBuf.sampleRate:srcBuf?srcBuf.sampleRate:44100,len=Math.max(mode==='orig'?audioBuf.length:0,mode==='orig'&&!($('mix').checked&&S.notes.some(n=>n.m))?0:Math.ceil((S.dur+0.5)*sr));
+  status('Klang wird gerechnet …');const c=new OfflineAudioContext(mode==='orig'?Math.min(2,audioBuf.numberOfChannels):mat?mat.numberOfChannels:1,Math.max(1,len),sr);sound(c,c.destination,mode,0,0,mat);const b=await c.startRendering();
   await save(fname(mode==='orig'?(ops.length||len>audioBuf.length||S.notes.some(n=>n.m)?' verwandelt.wav':' Kopie.wav'):' Noten.wav'),Klang.wav(b));
 }
 function play(){
   if(playing){stop();return}
+  if(prep){stop();status('Abgebrochen.');return}
   if(listen==='audio'&&rendering){status('Die Aufnahme wird noch verwandelt, einen Moment …');return}
-  const ctx=new (window.AudioContext||window.webkitAudioContext)(),t0=ctx.currentTime+0.08,mode=listen==='audio'&&audioBuf?'orig':$('hear').value,start=pos>=S.dur?0:pos;
-  sound(ctx,ctx.destination,mode,t0,start);
+  const mode=listen==='audio'&&audioBuf?'orig':$('hear').value;let mat=null;
+  if(matNeed(mode)){if(matBuf&&matKey===JSON.stringify([S.dur,matList(mode)]))mat=matBuf;
+    else{matMake(mode).then(b=>{if(b){status('Die Töne sind aus deiner Aufnahme gebildet.');play()}}).catch(e=>status('Audiomaterial: '+esc(e.message||e)+'.'));return}}
+  const ctx=new (window.AudioContext||window.webkitAudioContext)(),t0=ctx.currentTime+0.08,start=pos>=S.dur?0:pos;
+  sound(ctx,ctx.destination,mode,t0,start,mat);
   $('follow').checked=true;playing={ctx,raf:0};$('play').textContent='■ Stopp';
   const roll=$('roll'),tick=()=>{if(!playing)return;pos=start+(ctx.currentTime-t0);if(pos<start)pos=start;movePh();
     const x=pos*CM*zX();if($('follow').checked&&(x>roll.scrollLeft+roll.clientWidth-GUT-80||x<roll.scrollLeft))roll.scrollLeft=x-60;
@@ -595,14 +632,17 @@ function zip(files){
 }
 
 /* ---------- Ereignisse ---------- */
-function pushHist(){hist.push({src:srcBuf,ops:ops.slice(),j:JSON.stringify({notes:S.notes,top:S.top,bot:S.bot,chords:S.chords,man:S.man,len:S.len,guided:S.guided})});if(hist.length>40)hist.shift();$('undo').disabled=false}
+function pushHist(){hist.push({src:srcBuf,rn:recN,rec:recName,ops:ops.slice(),j:JSON.stringify({notes:S.notes,top:S.top,bot:S.bot,chords:S.chords,man:S.man,len:S.len,guided:S.guided})});if(hist.length>40)hist.shift();$('undo').disabled=false}
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''});
 $('demo').addEventListener('click',()=>{stop();demo()});
 $('play').addEventListener('click',play);
+$('mat').addEventListener('change',()=>{const go=!!playing;stop();matWant=$('mat').checked;try{localStorage.setItem('zeitraster-material',matWant?'an':'aus')}catch(e){}
+  if(matWant&&!srcBuf){matShow();matAsk=true;status('Wähle eine WAV oder MP3: Aus ihren Tönen entsteht dann der Klang. Dein Blatt bleibt, wie es ist.');$('file2').click();return}
+  status(matWant?'Alle Töne entstehen jetzt aus deiner Aufnahme.':'Gemalte und verwandelte Töne klingen jetzt nach Midi.');if(go)play()});
 $('srcN').addEventListener('click',()=>{setSrc('notes');status('Du hörst jetzt die erkannten und gemalten Noten.')});
-$('srcA').addEventListener('click',()=>{if(!srcBuf){status('Hier ist gerade keine Aufnahme geladen. Wähle die WAV oder MP3 aus, deine Bearbeitung bleibt erhalten.');$('file2').click();return}setSrc('audio');status('Du hörst jetzt deine Aufnahme'+(S.notes.some(n=>n.m)?', die gemalten Töne klingen dazu.':'.'))});
+$('srcA').addEventListener('click',()=>{if(!srcBuf){status('Hier ist gerade keine Aufnahme geladen. Wähle die WAV oder MP3 aus, deine Bearbeitung bleibt erhalten.');matAsk=false;$('file2').click();return}setSrc('audio');status('Du hörst jetzt deine Aufnahme'+(S.notes.some(n=>n.m)?', die gemalten Töne klingen dazu.':'.'))});
 $('mix').addEventListener('change',()=>{if(playing){stop();play()}});
-$('file2').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop();try{await attach(f.name,await f.arrayBuffer())}catch(x){status(`Konnte <b>${esc(f.name)}</b> nicht lesen: ${esc(x.message||x)}`)}});
+$('file2').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stop();const ask=matAsk;matAsk=false;try{await attach(f.name,await f.arrayBuffer());if(ask){setSrc('notes');stop();await matOpen();status(`Dein Blatt klingt jetzt mit den Tönen aus <b>${esc(f.name)}</b>.`)}}catch(x){status(`Konnte <b>${esc(f.name)}</b> nicht lesen: ${esc(x.message||x)}`)}});
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='a'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest('input,select,textarea'))$(listen==='audio'?'srcN':'srcA').click()});
 let zq=0,zA=null;
 // Maßstab ändern; die Stelle unter dem Zeiger (oder der Laufstrich, sonst die Mitte) bleibt stehen
@@ -624,7 +664,7 @@ try{const z=JSON.parse(localStorage.getItem('zeitraster-zoom')||'null');if(z){$(
 $('names').addEventListener('change',()=>{try{localStorage.setItem('zeitraster-names',$('names').value)}catch(e){}draw()});
 $('win').addEventListener('change',()=>{S.win=$('win').value;if(S.win==='beat'&&!S.beats.length){status('Schlag-Raster gibt es nur bei MIDI-Dateien – nutze 0,5 s.');S.win='0.5';$('win').value='0.5'}pushHist();S.chords=detectChords();draw();persist()});
 $('recalc').addEventListener('click',()=>{pushHist();S.chords=detectChords();draw();persist();status('Akkorde neu berechnet. „Rückgängig“ holt deine Änderungen zurück.')});
-$('undo').addEventListener('click',()=>{if(!hist.length)return;stop();const h=hist.pop();Object.assign(S,JSON.parse(h.j));if(h.src!==srcBuf){srcBuf=h.src;rendered.clear()}if(h.src!==null&&(audioBuf===null||JSON.stringify(ops)!==JSON.stringify(h.ops))){ops=h.ops;renderAudio()}else{ops=h.ops;if(!h.src)setAudio(null)}$('undo').disabled=!hist.length;analyse(true);draw();persist()});
+$('undo').addEventListener('click',()=>{if(!hist.length)return;stop();const h=hist.pop();Object.assign(S,JSON.parse(h.j));if(h.src!==srcBuf){srcBuf=h.src;recN=h.rn;recName=h.rec;matDrop();matShow();rendered.clear()}if(h.src!==null&&(audioBuf===null||JSON.stringify(ops)!==JSON.stringify(h.ops))){ops=h.ops;renderAudio()}else{ops=h.ops;if(!h.src)setAudio(null)}$('undo').disabled=!hist.length;analyse(true);draw();persist()});
 $('key').addEventListener('change',()=>{const i=+$('key').value;S.key={pc:i%12,mode:i<12?'maj':'min'};draw();persist()});
 $('tb').addEventListener('change',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const r=parseChord(e.target.value);if(!r)return;pushHist();const c=S.chords[i];delete c.raw;c.man=true;Object.assign(c,{root:null,q:'',bass:null},r);draw();persist();
   status(r.raw!=null?`„${esc(r.raw)}“ als freier Text übernommen (keine Stufe berechenbar).`:`Akkord bei ${c.s.toFixed(2)} s geändert.`)});
@@ -733,7 +773,7 @@ function transform(o){
   const inR=x=>x.s>=a-1e-6&&x.s<b-1e-6,after=x=>x.s>=b-1e-6,mv=x=>({...x,s:x.s+shift,...(x.e!=null?{e:x.e+shift}:{})});
   // Noten
   const sel=S.notes.filter(inR),before=S.notes.filter(n=>n.s<a-1e-6),aft=S.notes.filter(after);
-  const nn=sel.map(n=>{const[s2,e2]=T(n.s,Math.min(n.s+n.d,b));return{s:s2,d:e2-s2,p:P(n.p),v:n.v,...(n.m?{m:1}:{})}});
+  const nn=sel.map(n=>{const[s2,e2]=T(n.s,Math.min(n.s+n.d,b));return{s:s2,d:e2-s2,p:P(n.p),v:n.v,...(n.m?{m:1}:{}),...(n.q!=null?{q:n.q}:{})}});
   S.notes=(app?[...S.notes,...nn]:[...before,...nn,...aft.map(mv)]).sort((x,y)=>x.s-y.s||x.p-y.p);
   // Linien (bei Spiegelung tauschen Ober- und Unterstimme die Rollen)
   if(S.man.top||S.man.bot){
@@ -756,9 +796,9 @@ function transform(o){
     S.chords=[...S.chords.filter(c=>c.e<=na+1e-6||c.s>=nb-1e-6),...fresh].sort((x,y)=>x.s-y.s)}
   draw();persist();
   status(`<b>${esc(o.name)}</b> von ${a.toFixed(2)} bis ${b.toFixed(2)} s ${app?'als Kopie hinten angehängt':'angewendet'}.`);
-  if(srcBuf){
-    if(k===1){const msg=$('status').innerHTML+' Die Aufnahme ist mit verwandelt.';ops=[...ops,{a,b,na,retro,tr,f,app,end:!app&&b>=oldDur-0.02}];setSrc('audio');status($('status').innerHTML+' Die Aufnahme wird mit verwandelt …');renderAudio(msg)}
-    else{setSrc('notes');status($('status').innerHTML+' Die Aufnahme bleibt hier unverändert, zu hören sind die verwandelten Noten.')}}
+  if(srcBuf&&S.src==='audio'){
+    if(k===1){const bleib=matOn()&&listen==='notes';const msg=$('status').innerHTML+' Die Aufnahme ist mit verwandelt.';ops=[...ops,{a,b,na,retro,tr,f,app,end:!app&&b>=oldDur-0.02}];if(!bleib)setSrc('audio');status($('status').innerHTML+' Die Aufnahme wird mit verwandelt …');renderAudio(msg)}
+    else{setSrc('notes');status($('status').innerHTML+' Die Aufnahme bleibt hier unverändert, zu hören sind die verwandelten Noten'+(matOn()?', gebildet aus den Tönen der Aufnahme.':'.'))}}
 }
 $('tfR').addEventListener('click',()=>transform({retro:true,name:'Krebs'}));
 $('tfI').addEventListener('click',()=>transform({k:-1,name:'Umkehrung (Achse '+noteName(+$('tfAx').value)+')'}));
@@ -779,7 +819,7 @@ for(const id of['tfA','tfB'])$(id).addEventListener('input',selDraw);
 let clip=null,pull=null,pulled=false;
 function copySel(){const{a,b,ok,all}=range();if(!ok||!(S.notes.length||S.top.length||S.bot.length)){status('Hier gibt es nichts zu kopieren.');return false}
   const part=l=>l.filter(x=>x.e>a+1e-6&&x.s<b-1e-6).map(x=>({...x,s:Math.max(x.s,a)-a,e:Math.min(x.e,b)-a})).filter(x=>x.e-x.s>0.01);
-  clip={len:b-a,man:S.man.top||S.man.bot,top:part(S.top),bot:part(S.bot),chords:part(S.chords),notes:part(S.notes.map(n=>({...n,e:n.s+n.d}))).map(({s,e,p,v})=>({s,d:e-s,p,v}))};
+  clip={len:b-a,man:S.man.top||S.man.bot,top:part(S.top),bot:part(S.bot),chords:part(S.chords),notes:part(S.notes.map(n=>({...n,e:n.s+n.d}))).map(({s,e,p,v,q})=>({s,d:e-s,p,v,...(q!=null?{q}:{})})),rn:recN};
   $('cpV').disabled=false;status(`<b>${all?'Ganzes Stück':sec(a)+' bis '+sec(b)+' s'}</b> kopiert (${clip.notes.length} Noten). Klick an die Zielstelle und drück ⌘V.`);return true}
 function cutSel(){const{a,b,all}=range();if(all){status('Zieh erst mit der Maus einen Bereich auf, dann lässt er sich ausschneiden.');return}
   if(!copySel())return;stop();pushHist();S.len=Math.max(S.len||0,S.dur);
@@ -788,7 +828,7 @@ function cutSel(){const{a,b,all}=range();if(all){status('Zieh erst mit der Maus 
   analyse(true);draw();persist();status(`<b>${sec(a)} bis ${sec(b)} s</b> ausgeschnitten, die Lücke bleibt stehen. ⌘V fügt am Laufstrich ein.`+(srcBuf?' Die Aufnahme selbst bleibt unverändert.':''))}
 function pasteSel(){if(!clip){status('Es ist noch nichts kopiert. Zieh einen Bereich auf und drück ⌘C.');return}
   stop();pushHist();const t=Math.max(0,sn(pos)),e=t+clip.len,mv=x=>({...x,s:x.s+t,...(x.e!=null?{e:x.e+t}:{})}),leer=!S.notes.some(n=>n.s<e-1e-6&&n.s+n.d>t+1e-6);
-  const nn=clip.notes.map(n=>({...mv(n),m:1}));for(const n of nn)cutNotes(n.s,n.s+n.d,x=>x.p===n.p&&!nn.includes(x));S.notes=[...S.notes,...nn].sort((x,y)=>x.s-y.s||x.p-y.p);
+  const nn=clip.notes.map(n=>{const x={...mv(n),m:1};if(clip.rn!==recN)delete x.q;return x});for(const n of nn)cutNotes(n.s,n.s+n.d,x=>x.p===n.p&&!nn.includes(x));S.notes=[...S.notes,...nn].sort((x,y)=>x.s-y.s||x.p-y.p);
   if(clip.man||S.man.top||S.man.bot){for(const v of['top','bot']){let l=S[v];for(const x of clip[v])l=cutRange(l,x.s+t,x.e+t);S[v]=mergeSeg([...l,...clip[v].map(mv)])}S.man={top:true,bot:true}}
   if(leer)S.chords=[...cutRange(S.chords,t,e),...clip.chords.map(mv)].sort((x,y)=>x.s-y.s);
   analyse(true);if(!leer)rechord(t,e);S.len=Math.max(S.len||0,e);S.dur=Math.max(S.dur,e);

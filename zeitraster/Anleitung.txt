@@ -47,7 +47,15 @@ BEWEGEN UND VERWANDELN
   Bereich. Ein Klick auf den Titel klappt das Feld auf und zu.
 - Krebs, Transponieren und Dehnen verwandeln auch die Aufnahme.
   "Klang (.wav)" speichert, was gerade zu hören ist.
-- Umkehrung und Spreizen wirken nur auf die Noten.
+- Umkehrung und Spreizen wirken auf die Noten. Mit "Audiomaterial"
+  klingen sie mit den Tönen der Aufnahme.
+
+AUDIOMATERIAL
+- Häkchen "Audiomaterial" oben: Gemalte, verschobene, eingefügte und
+  verwandelte Töne entstehen aus Tönen der Aufnahme, nie aus Midi.
+- Ohne Aufnahme (leeres Blatt, MIDI) fragt das Häkchen nach einer WAV
+  oder MP3 und spielt das Blatt mit deren Tönen.
+- Häkchen aus: Midi-Klang wie bisher.
 
 GUT ZU WISSEN
 - Alles läuft auf dem eigenen Mac, ohne Internet.
