@@ -54,6 +54,9 @@
       $('nEnd').click(); if (native) { await call({ cmd: 'menu', item: 'paste' }); await wait(300); } else kurz('v'); ok(noten() === v0 + 10 && /9,00 bis 11,00/.test(stat()), 'Einfügen: ' + noten() + ' Noten, ' + stat());
       await wait(200); kurz('v'); ok(noten() === v0 + 20, 'Noch einmal einfügen'); await wait(200); kurz('x'); ok(noten() === v0 + 10 && /ausgeschnitten/.test(stat()), 'Ausschneiden');
       for (let i = 0; i < 3; i++) $('undo').click(); ok(noten() === v0, 'Alles rückgängig'); $('tfAll').click();
+      // Schlagzeug: per Klick setzen, kopieren, löschen
+      { const r = $('main').querySelector('svg').getBoundingClientRect(), px = 37.7953 * 2 ** +$('zoomX').value, kl2 = (t, z) => { for (const n of ['pointerdown', 'pointerup']) $('main').dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, button: 0, pointerId: 71, pointerType: 'mouse', clientX: r.left + t * px, clientY: r.bottom - 8 - 16 * (3 - z) - 8 })); }, zahl = () => +/Schläge(\d+)/.exec(facts())[1];
+        kl2(1, 3); kl2(1.5, 1); kl2(2, 3); kl2(2, 0); ok(zahl() === 4, 'Schlagzeug setzen: ' + stat()); kl2(2, 0); ok(zahl() === 3, 'Schlag löschen'); for (let i = 0; i < 5; i++) $('undo').click(); ok(zahl() === 0, 'Schlagzeug rückgängig'); }
       give(wav()); await until(() => /Noten erkannt|Konnte/.test(stat()), 180, 'Tonhöhen-Erkennung');
       ok(/Noten erkannt/.test(stat()), 'WAV: ' + stat());
       const ch = [...$('tb').querySelectorAll('input')].map(i => i.value); ok(ch.some(c => /^C/.test(c)) && ch.some(c => /^G/.test(c)), 'Akkorde: ' + ch.join(' '));

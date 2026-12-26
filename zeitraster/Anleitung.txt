@@ -39,6 +39,14 @@ KOPIEREN UND EINFÜGEN
 - Esc hebt die Auswahl auf, Cmd-Z macht rückgängig.
 - Die Aufnahme selbst wird beim Kopieren nicht verändert.
 
+SCHLAGZEUG
+- Vier Zeilen unter dem Papier: Hi-Hat, Snare, Tom, Bass.
+- Klick setzt einen Schlag im Raster, noch ein Klick löscht ihn,
+  Ziehen setzt mehrere.
+- "Schlagzeug erkennen" sucht Hi-Hat, Snare und Bassdrum in der
+  Aufnahme. Das ist eine Schätzung. Aus MIDI wird es übernommen.
+- Kopieren, Krebs und Dehnen nehmen die Schläge mit.
+
 BEWEGEN UND VERWANDELN
 - Den Rahmen in der kleinen Übersicht ziehen oder die Knöpfe Anfang,
   5 s zurück, 5 s weiter und Ende benutzen.

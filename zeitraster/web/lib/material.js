@@ -90,12 +90,12 @@
       cache.set(key, x); held += N * nc; while (held > 2e7 && cache.size > 1) { const [k, y] = cache.entries().next().value; cache.delete(k); held -= y[0].length * nc; } return x;
     }
     return {
-      leer: !src.length, tone, sr, nc,
+      leer: !src.length, kit: null, tone, sr, nc,
       blip(p) { const x = tone(p, 0.22); if (!x) return null; const b = new AudioBuffer({ numberOfChannels: nc, sampleRate: sr, length: x[0].length }); x.forEach((c, i) => b.copyToChannel(c, i)); return b; },
       // list: [{s, d, p, v, q}]  ->  AudioBuffer mit allen Tönen
       async render(list, dur, prog) {
         const out = new AudioBuffer({ numberOfChannels: nc, sampleRate: sr, length: Math.max(1, Math.ceil((dur + 0.3) * sr)) }), o = [...Array(nc)].map((_, c) => out.getChannelData(c)), M = o[0].length;
-        for (let i = 0; i < list.length; i++) { const n = list[i], x = tone(n.p, n.d, n.q); if (x) { const at = Math.max(0, Math.round((n.s - 0.012) * sr)), g = n.g ?? 1; for (let c = 0; c < nc; c++) for (let j = 0, e = Math.min(x[c].length, M - at); j < e; j++) o[c][at + j] += x[c][j] * g; }
+        for (let i = 0; i < list.length; i++) { const n = list[i], hit = n.k != null, x = hit ? this.kit[n.k] : tone(n.p, n.d, n.q); if (x) { const at = Math.max(0, Math.round((n.s - (hit ? 0.006 : 0.012)) * sr)), g = (n.g ?? 1) * (hit ? Math.max(0.12, Math.min(0.9, x.pk * 1.2)) : 1); for (let c = 0; c < nc; c++) for (let j = 0, e = Math.min(x[c].length, M - at); j < e; j++) o[c][at + j] += x[c][j] * g; }
           await luft(); if (prog && prog((i + 1) / list.length) === false) return null; }
         let pk = 0; for (const c of o) for (let i = 0; i < M; i++) { const a = Math.abs(c[i]); if (a > pk) pk = a; } if (pk > 0.98) for (const c of o) for (let i = 0; i < M; i++) c[i] *= 0.98 / pk; return out;
       } };
