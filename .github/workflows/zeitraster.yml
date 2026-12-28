@@ -4,11 +4,15 @@ on:
     branches: [main]
     paths: ['zeitraster/**', '.github/workflows/zeitraster.yml']
   workflow_dispatch:
+    inputs:
+      rechner:
+        description: Mac-Typ, falls bei macos-latest gerade nichts frei ist
+        default: macos-latest
 permissions:
   contents: write
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.rechner || 'macos-latest' }}
     defaults:
       run:
         working-directory: zeitraster
