@@ -22,9 +22,12 @@ final class AppFiles: NSObject, WKURLSchemeHandler {
     func webView(_ w: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandlerWithReply, NSDraggingSource {
     var window: NSWindow!
     var web: WKWebView!
+    private var lastMouse: NSEvent?
+    private var dragDone: ((Any?, String?) -> Void)?
+    private let clips = FileManager.default.temporaryDirectory.appendingPathComponent("Zeitraster-Auszug", isDirectory: true)
 
     func applicationDidFinishLaunching(_ n: Notification) {
         buildMenu()
@@ -42,6 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window.setFrameAutosaveName("Zeitraster")
         if !window.setFrameUsingName("Zeitraster") { window.center() }
         window.makeKeyAndOrderFront(nil)
+        NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged]) { [weak self] e in
+            if e.window === self?.window { self?.lastMouse = e }
+            return e
+        }
         web.load(URLRequest(url: URL(string: "zeitraster://app/index.html")!))
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -61,6 +68,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             if let t = testDir { write(URL(fileURLWithPath: t).appendingPathComponent(name)); return }
             let p = NSSavePanel(); p.nameFieldStringValue = name; p.canCreateDirectories = true
             p.beginSheetModal(for: window) { r in if r == .OK, let u = p.url { write(u) } else { reply(false, nil) } }
+        case "stage": // Auszug bereitlegen, damit er sofort gezogen werden kann
+            guard let d = Data(base64Encoded: o["data"] as? String ?? "") else { reply(nil, "Daten beschädigt"); return }
+            let name = (o["name"] as? String ?? "Auszug").replacingOccurrences(of: "/", with: "-")
+            let dir = clips.appendingPathComponent(UUID().uuidString, isDirectory: true), u = dir.appendingPathComponent(name)
+            do { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); try d.write(to: u); reply(u.path, nil) } catch { reply(nil, error.localizedDescription) }
+        case "desk":
+            guard let u = staged(o["path"]) else { reply(nil, "Datei nicht gefunden"); return }
+            let fm = FileManager.default
+            let desk = testDir.map { URL(fileURLWithPath: $0) } ?? fm.urls(for: .desktopDirectory, in: .userDomainMask)[0]
+            let base = u.deletingPathExtension().lastPathComponent
+            var to = desk.appendingPathComponent(u.lastPathComponent), n = 2
+            while fm.fileExists(atPath: to.path) { to = desk.appendingPathComponent("\(base) \(n).\(u.pathExtension)"); n += 1 }
+            do { try fm.copyItem(at: u, to: to); reply(to.lastPathComponent, nil) } catch { reply(nil, "Der Schreibtisch ist nicht erreichbar: \(error.localizedDescription)") }
+        case "drag":
+            guard let u = staged(o["path"]) else { reply(nil, "Datei nicht gefunden"); return }
+            guard dragDone == nil, NSEvent.pressedMouseButtons & 1 == 1, let e = lastMouse else { reply(false, nil); return }
+            dragDone = reply
+            _ = drag(u, e)
+        case "dragtest":
+            guard testDir != nil, let u = staged(o["path"]),
+                  let e = NSEvent.mouseEvent(with: .leftMouseDragged, location: NSPoint(x: 200, y: 200), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                             windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { reply(nil, "Nur im Selbsttest"); return }
+            let s = drag(u, e)
+            reply((s.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first?.path, nil)
         case "snapshot":
             guard testDir != nil, let path = o["path"] as? String else { reply(nil, "Nur im Selbsttest"); return }
             web.takeSnapshot(with: nil) { img, e in
@@ -78,6 +109,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             exit(s.contains("ALLES OK") ? 0 : 1)
         default: reply(nil, "Unbekannt")
         }
+    }
+
+    private func staged(_ p: Any?) -> URL? {
+        guard let p = p as? String else { return nil }
+        let u = URL(fileURLWithPath: p).standardizedFileURL
+        return u.path.hasPrefix(clips.standardizedFileURL.path + "/") && FileManager.default.fileExists(atPath: u.path) ? u : nil
+    }
+    private func drag(_ u: URL, _ e: NSEvent) -> NSDraggingSession {
+        let i = NSDraggingItem(pasteboardWriter: u as NSURL), p = web.convert(e.locationInWindow, from: nil)
+        let icon = NSWorkspace.shared.icon(forFile: u.path)
+        i.setDraggingFrame(NSRect(x: p.x - 24, y: p.y - 24, width: 48, height: 48), contents: icon)
+        let s = web.beginDraggingSession(with: [i], event: e, source: self)
+        s.animatesToStartingPositionsOnCancelOrFail = true
+        return s
+    }
+    // Kopieren nach draußen; im eigenen Fenster fallen lassen tut nichts.
+    func draggingSession(_ s: NSDraggingSession, sourceOperationMaskFor c: NSDraggingContext) -> NSDragOperation { c == .outsideApplication ? .copy : [] }
+    func draggingSession(_ s: NSDraggingSession, endedAt p: NSPoint, operation: NSDragOperation) {
+        // Die Oberfläche hat das Loslassen nicht mitbekommen: nachreichen.
+        if let e = NSEvent.mouseEvent(with: .leftMouseUp, location: window.convertPoint(fromScreen: p), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                      windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0) { web.mouseUp(with: e) }
+        let done = dragDone; dragDone = nil
+        done?(operation != [], nil)
     }
 
     func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping ([URL]?) -> Void) {

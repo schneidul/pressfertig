@@ -39,6 +39,19 @@ KOPIEREN UND EINFÜGEN
 - Esc hebt die Auswahl auf, Cmd-Z macht rückgängig.
 - Die Aufnahme selbst wird beim Kopieren nicht verändert.
 
+HERAUSZIEHEN (MIDI, WAV, MP3)
+1. "Ansehen" wählen und mit der Maus einen Bereich aufziehen.
+2. Über der Fläche erscheinen MIDI, WAV und MP3. Den gewünschten Knopf
+   anfassen und auf den Schreibtisch, in einen Ordner oder ein anderes
+   Programm ziehen.
+- Ein einfacher Klick legt die Datei direkt auf den Schreibtisch. Beim
+  ersten Mal fragt der Mac, ob Zeitraster das darf.
+- WAV und MP3 enthalten, was gerade zu hören ist: Aufnahme oder Noten.
+- MIDI enthält die Noten des Bereichs samt Schlagzeug. Steht der Ton
+  auf "Noten" und die Auswahl daneben auf Ober- + Unterstimme, Akkorde
+  oder Schlagzeug, kommt nur das mit.
+- Ohne Auswahl: Zeile "Auszug" im Feld "Komposition", ganzes Stück.
+
 SCHLAGZEUG
 - Vier Zeilen unter dem Papier: Hi-Hat, Snare, Tom, Bass.
 - Klick setzt einen Schlag im Raster, noch ein Klick löscht ihn,

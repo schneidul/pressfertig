@@ -14,6 +14,12 @@
     const ok = await call({ cmd: 'save', name: filename, data: await b64(data), dir: testDir });
     if (!ok) throw { code: 'declined' };
   } };
+  // Auszug: Datei bereitlegen, aus dem Fenster ziehen oder auf den Schreibtisch legen
+  if (native) window.zrOut = {
+    stage: async (name, data) => call({ cmd: 'stage', name, data: await b64(data) }),
+    drag: path => call({ cmd: 'drag', path }),
+    desk: path => call({ cmd: 'desk', path }),
+  };
   window.claude = { use: async n => n === 'downloads' && native ? downloads : null };
 
   const give = file => {
@@ -21,9 +27,9 @@
     i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true }));
   };
   window.onNative = m => { if (m.what === 'open') document.getElementById('file').click(); if (m.what === 'save') document.getElementById('sProj').click(); };
-  addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('ziehen'); });
+  addEventListener('dragover', e => { e.preventDefault(); if (!window.zrRaus) document.body.classList.add('ziehen'); });
   addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('ziehen'); });
-  addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('ziehen'); const f = e.dataTransfer.files[0]; if (f) give(f); });
+  addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('ziehen'); const f = e.dataTransfer.files[0]; if (f && !window.zrRaus) give(f); });
 
   /* Selbsttest: bedient die echte Oberfläche */
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -102,6 +108,17 @@
         $('undo').click(); await wait(300); $('srcA').click(); await wait(100);
         hoch('0'); $('step').value = '1'; $('step').dispatchEvent(new Event('change')); await wait(200);
         document.querySelector('[data-t=view]').click();
+        // Auszug aus der markierten Fläche: MIDI, WAV, MP3
+        { let da = null; const alt = window.zrOut.stage; window.zrOut.stage = async (n, d) => { da = { n, d }; return alt(n, d); };
+          $('nHome').click(); await wait(300); zieh2('pointerdown', 1); zieh2('pointermove', 1.5); zieh2('pointermove', 2); zieh2('pointerup', 2);
+          const chip = f => document.querySelector(`.sel .aus [data-f=${f}]`), raus = async f => { da = null; $('status').textContent = ''; chip(f).click(); await until(() => /Schreibtisch\.$/.test(stat()), 30, 'Auszug ' + f); return da; };
+          await call({ cmd: 'snapshot', path: testDir + '/auszug.png' });
+          const mi = new Midi(new Uint8Array((await raus('MIDI')).d)), al = mi.tracks.flatMap(t => t.notes); ok(al.length > 0 && al.every(n => n.time >= 0 && n.time + n.duration < 1.02) && al.some(n => n.midi === 43), 'Auszug MIDI: ' + da.n + ', ' + al.length + ' Noten, beginnt bei 0');
+          const lies = async d => new OfflineAudioContext(1, 1, 44100).decodeAudioData(new Uint8Array(d).buffer);
+          const wa = await lies((await raus('WAV')).d); ok(Math.abs(wa.duration - 1) < .01 && pegel(wa, hz(43), .2) > 5 * pegel(wa, hz(48), .2), 'Auszug WAV: ' + da.n + ', ' + wa.duration.toFixed(2) + ' s');
+          const m3 = await lies((await raus('MP3')).d); ok(Math.abs(m3.duration - 1) < .1 && pegel(m3, hz(43), .2) > 5 * pegel(m3, hz(48), .2), 'Auszug MP3: ' + da.n + ', ' + m3.duration.toFixed(2) + ' s');
+          const p = await alt('Zieh.mid', da.d), t = await call({ cmd: 'dragtest', path: p }); ok(t === p, 'Ziehen übergibt die Datei an andere Programme');
+          ok(await window.zrOut.drag(p) === false, 'Ziehen ohne gedrückte Maustaste tut nichts'); window.zrOut.stage = alt; $('tfAll').click(); }
         const rec = await new Promise(r => { const q = indexedDB.open('zeitraster', 1); q.onerror = () => r(null); q.onsuccess = () => { try { const g = q.result.transaction('rec').objectStore('rec').get('last'); g.onsuccess = () => r(g.result); g.onerror = () => r(null); } catch (e) { r(null); } }; }); ok(rec && rec.name === 'Test.wav' && rec.buf.byteLength > 1e5, 'Aufnahme bleibt in der App gespeichert');
       }
       if (testDir) {

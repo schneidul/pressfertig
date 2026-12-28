@@ -22,7 +22,7 @@ jobs:
           APP=build/Zeitraster.app; mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
           lipo -create -output $APP/Contents/MacOS/Zeitraster build/arm64 build/x86
           cp -R web LIZENZEN.txt Apache-2.0.txt mac/AppIcon.icns $APP/Contents/Resources/; cp mac/Info.plist $APP/Contents/
-          plutil -replace CFBundleShortVersionString -string "1.6.${GITHUB_RUN_NUMBER}" $APP/Contents/Info.plist
+          plutil -replace CFBundleShortVersionString -string "1.7.${GITHUB_RUN_NUMBER}" $APP/Contents/Info.plist
           plutil -replace CFBundleVersion -string "${GITHUB_RUN_NUMBER}" $APP/Contents/Info.plist
           codesign --force --sign - $APP; codesign --verify --strict --verbose $APP
       - name: Selbsttest in der fertigen App
@@ -33,10 +33,26 @@ jobs:
           grep -q "ALLES OK" t/ergebnis.txt
           unzip -t t/*MuseScore.zip; unzip -p t/*MuseScore.zip Analyse.musicxml | xmllint --nonet --noout -
           sips -Z 1400 t/bild.png --out Vorschau.png
+      - name: Echtes Ziehen mit der Maus (nur Hinweis, blockiert nicht)
+        continue-on-error: true
+        run: |
+          swiftc -o ziehen test/ziehen.swift
+          defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false || true
+          open build/Zeitraster.app; sleep 8; screencapture -x t/vorher.png
+          ls ~/Desktop > t/v.txt; ./ziehen ${ZIEH:-959 247 1500 900}; screencapture -x t/nachher.png
+          ls ~/Desktop > t/n.txt; pkill -x Zeitraster || true
+          diff t/v.txt t/n.txt && { echo "::warning::Ziehen kam nicht an"; exit 1; } || echo "Ziehen auf den Schreibtisch klappt"
+      - name: Bilder und App ablegen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pruefung
+          path: zeitraster/t
       - name: DMG und Release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir r; cp -R build/Zeitraster.app r/; ln -s /Applications r/Programme; cp Anleitung.txt r/
           hdiutil create -volname Zeitraster -srcfolder r -ov -format UDZO Zeitraster.dmg
-          gh release create "zeitraster-1.6.${GITHUB_RUN_NUMBER}" --latest=false --title "Zeitraster 1.6.${GITHUB_RUN_NUMBER}" --notes "Mac (Apple-Chip und Intel, ab macOS 12). Musikanalyse im Maßstab 1 s = 1 cm." Zeitraster.dmg Vorschau.png
+          gh release create "zeitraster-1.7.${GITHUB_RUN_NUMBER}" --latest=false --title "Zeitraster 1.7.${GITHUB_RUN_NUMBER}" --notes "Mac (Apple-Chip und Intel, ab macOS 12). Musikanalyse im Maßstab 1 s = 1 cm." Zeitraster.dmg Vorschau.png

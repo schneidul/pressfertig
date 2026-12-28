@@ -108,6 +108,7 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
     <div class="kb">
     <div class="kr"><span>Bereich</span><input type="number" id="tfA" min="0" step="0.25" value="0" inputmode="decimal" aria-label="von Sekunde"><em>bis</em><input type="number" id="tfB" min="0" step="0.25" value="0" inputmode="decimal" aria-label="bis Sekunde"><em>s</em><button id="tfAll" title="Ganzes Stück auswählen (Esc)">alles</button></div>
     <div class="kr eng"><span>Auswahl</span><button id="cpC" title="Bereich kopieren (⌘C)">Kopieren</button><button id="cpX" title="Bereich ausschneiden, die Lücke bleibt stehen (⌘X)">Ausschneiden</button><button id="cpV" title="Am roten Laufstrich einfügen (⌘V)" disabled>Einfügen</button></div>
+    <div class="kr aus" id="aus"><span>Auszug</span></div>
     <div class="kr"><span>Reihe</span><button id="tfR" title="Rückwärts">Krebs</button><button id="tfI" title="Intervalle an der Achse gespiegelt">Umkehrung</button><button id="tfRI" title="Krebs der Umkehrung: gespiegelt und rückwärts">beides</button></div>
     <div class="kr"><span>Achse</span><select id="tfAx" aria-label="Spiegelachse für Umkehrung und Spreizung" title="Ton, an dem gespiegelt und gespreizt wird"></select><select id="tfK" aria-label="Faktor für Spreizung"><option value="2">×2</option><option value="1.5">×1,5</option><option value="3">×3</option><option value="0.5">×0,5</option><option value="0.75">×0,75</option></select><button id="tfSp" title="Abstand jedes Tons zur Achse vervielfachen, unter ×1 stauchen">Spreizen</button></div>
     <div class="kr"><span>Tonhöhe</span><input type="number" id="tfT" value="7" step="any" title="Auch Bruchteile, z. B. 0,5 für einen Viertelton" min="-48" max="48" aria-label="Halbtöne"><em>Halbtöne</em><button id="tfTr">Transponieren</button></div>
@@ -135,6 +136,10 @@ select,input[type=text]{min-height:40px;border:1px solid var(--line);border-radi
 .axis{position:sticky;left:0;z-index:2;background:var(--bg);border-right:1px solid var(--g2);flex:none}
 .main{position:relative;flex:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
 .sel{position:absolute;top:30px;bottom:0;background:rgba(140,47,69,.13);border-inline:2px solid #8c2f45;pointer-events:none}
+.sel .aus{position:sticky;left:52px;z-index:3;display:flex;width:max-content;top:auto;margin-top:-28px;pointer-events:auto}
+.aus button{user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}.aus button:active{cursor:grabbing}
+.sel .aus button{min-height:25px;padding:0 9px;font-size:13px;font-weight:700;border-radius:0;border-color:#8c2f45;background:#5e1a2b;color:#fff}
+.sel .aus button+button{margin-left:-1px}.sel .aus button:first-child{border-radius:6px 0 0 6px}.sel .aus button:last-child{border-radius:0 6px 6px 0}.sel .aus button:hover{background:#8c2f45}
 .main svg,.axis svg{display:block}
 .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);pointer-events:none;left:0;opacity:.85}
 .ph i{position:absolute;top:0;bottom:0;left:-8px;width:18px;cursor:ew-resize;pointer-events:auto;touch-action:none}
@@ -191,6 +196,7 @@ tr.cur td{background:var(--g1)}
 <script src="lib/klang.js"></script>
 <script src="lib/material.js"></script>
 <script src="lib/schlag.js"></script>
+<script src="lib/mp3.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -426,7 +432,7 @@ function scrubTo(){if(!scrub)return;const r=$('roll'),b=r.getBoundingClientRect(
     pos=(Math.max(b.left+GUT,Math.min(b.right,scrub.x))-$('main').getBoundingClientRect().left)/pxs()}
   pos=Math.max(0,Math.min(S.dur,pos));movePh();if(scrub.mini)goTo(pos-seen()/pxs()/2);status(`Laufstrich bei <b>${pos.toFixed(2).replace('.',',')} s</b>`)}
 function scrubEnd(){if(!scrub)return;const g=scrub.go;cancelAnimationFrame(scrub.raf);scrub=null;if(g)play()}
-$('main').addEventListener('pointerdown',e=>{if(e.button>0)return;const grip=e.target.closest('#ph i'),y=e.clientY-$('main').getBoundingClientRect().top;if(grip||(y>=0&&y<30))scrubStart(e,false)},true);
+$('main').addEventListener('pointerdown',e=>{if(e.button>0)return;if(e.target.closest('.aus'))return;const grip=e.target.closest('#ph i'),y=e.clientY-$('main').getBoundingClientRect().top;if(grip||(y>=0&&y<30))scrubStart(e,false)},true);
 addEventListener('pointermove',e=>{if(scrub){scrub.x=e.clientX;scrubTo()}});
 for(const t of['pointerup','pointercancel'])addEventListener(t,scrubEnd);
 function page(d){free();goTo($('roll').scrollLeft/pxs()+d*seen()*0.85/pxs(),true)}
@@ -572,17 +578,22 @@ async function save(name,data){
   try{await dl.save({filename:name,data});status(`<b>${esc(name)}</b> gespeichert.`)}
   catch(e){status(e&&e.code==='declined'?'Speichern abgebrochen.':`Speichern nicht möglich (${esc(e&&e.code||e)}).`)}
 }
-function buildMidi(){
-  const m=new Midi();
+const stand=()=>S;
+function buildMidi(cut){ // cut: {a,b,what} nur dieser Bereich, beginnend bei 0
+  const m=new Midi();let S=stand();
   if(S.src==='midi'&&S.tempos.length){m.header.tempos=S.tempos.map(t=>({bpm:t.bpm,ticks:Math.round(t.ticks*480/S.ppq)}));m.header.update()}else m.header.setTempo(60);
+  if(cut){const{a,b,what}=cut,t0=m.header.secondsToTicks(a),alt=m.header.tempos.map(t=>({bpm:t.bpm,ticks:t.ticks})),vor=alt.filter(t=>t.ticks<=t0).pop()||alt[0];
+    m.header.tempos=[{bpm:vor.bpm,ticks:0},...alt.filter(t=>t.ticks>t0).map(t=>({bpm:t.bpm,ticks:t.ticks-t0}))];m.header.update();
+    const T=(l,on)=>on?l.filter(x=>x.e>a+1e-6&&x.s<b-1e-6).map(x=>({...x,s:Math.max(x.s,a)-a,e:Math.min(x.e,b)-a})).filter(x=>x.e-x.s>0.01):[],alles=what==='all',ch=T(S.chords,true);
+    S={...S,notes:T(S.notes.map(n=>({...n,e:n.s+n.d})),alles).map(n=>({...n,d:n.e-n.s})),top:T(S.top,what==='outer'),bot:T(S.bot,what==='outer'),chords:ch,dr:alles||what==='drums'?S.dr.filter(d=>d.t>=a-1e-6&&d.t<b-1e-6).map(d=>({...d,t:Math.max(0,d.t-a)})):[]}}
   const add=(name,prog,ch,list)=>{const t=m.addTrack();t.name=name;t.channel=ch;t.instrument.number=prog;list.forEach(n=>t.addNote(n));return t};
   // Mikrotöne: ganze MIDI-Note plus Tonbeugung (Bereich ±2 Halbtöne). Gleichzeitige Töne mit verschiedener Beugung brauchen eigene Kanäle.
   const cents=p=>Math.round((p-Math.floor(p+0.499))*100),note=(p,s,d,v)=>({midi:Math.floor(p+0.499),time:s,duration:d,velocity:v}),bend=(t,time,c)=>t.addPitchBend({ticks:Math.max(0,m.header.secondsToTicks(time)-1),value:Math.round(c/200*8192)});
   let grp=c=>c;if(new Set(S.notes.map(n=>cents(n.p))).size>12)grp=c=>Math.round(Math.round(c/10)*10)||0;
   const sets=new Map([[0,[]]]);for(const n of S.notes){const c=grp(cents(n.p));if(!sets.has(c))sets.set(c,[]);sets.get(c).push(n)}
-  const chan=[0,4,5,6,7,8,10,11,12,13,14,15];[...sets].forEach(([c,l],i)=>{const t=add('Alle Noten'+(c?` ${c>0?'+':'-'}${Math.abs(c)} Cent`:''),0,chan[i%12],l.map(n=>note(n.p,n.s,n.d,n.v)));if(c)bend(t,0,c)});
-  for(const [nm,pr,ch,l] of[['Oberstimme',73,1,S.top],['Unterstimme',32,2,S.bot]]){const t=add(nm,pr,ch,l.map(x=>note(x.p,x.s,x.e-x.s,0.8)));let c0=0;for(const x of l){const c=cents(x.p);if(c!==c0){bend(t,x.s,c);c0=c}}}
-  const ct=add('Akkorde',48,3,S.chords.flatMap(c=>voicing(c).map(p=>({midi:p,time:c.s,duration:c.e-c.s,velocity:0.6}))));
+  const chan=[0,4,5,6,7,8,10,11,12,13,14,15];if(!cut||S.notes.length)[...sets].forEach(([c,l],i)=>{const t=add('Alle Noten'+(c?` ${c>0?'+':'-'}${Math.abs(c)} Cent`:''),0,chan[i%12],l.map(n=>note(n.p,n.s,n.d,n.v)));if(c)bend(t,0,c)});
+  for(const [nm,pr,ch,l] of[['Oberstimme',73,1,S.top],['Unterstimme',32,2,S.bot]]){if(cut&&!l.length)continue;const t=add(nm,pr,ch,l.map(x=>note(x.p,x.s,x.e-x.s,0.8)));let c0=0;for(const x of l){const c=cents(x.p);if(c!==c0){bend(t,x.s,c);c0=c}}}
+  if(!cut||cut.what==='chords')add('Akkorde',48,3,S.chords.flatMap(c=>voicing(c).map(p=>({midi:p,time:c.s,duration:c.e-c.s,velocity:0.6}))));
   if(S.dr.length)add('Schlagzeug',0,9,S.dr.map(d=>({midi:Schlag.MIDI[d.k],time:d.t,duration:.1,velocity:d.v})));
   m.header.meta=S.chords.map(c=>({type:'marker',text:chordLabel(c).replace(/♯/g,'#').replace(/♭/g,'b'),ticks:m.header.secondsToTicks(c.s)}));
   m.header.name=S.name||'Analyse';return m.toArray();
@@ -844,7 +855,7 @@ $('tfAll').addEventListener('click',()=>{$('tfA').value=0;$('tfB').value=S.dur.t
 
 /* ---------- Bereich, Kopieren, Einfügen ---------- */
 function range(){const a=Math.max(0,+$('tfA').value||0),b=Math.min(S.dur,+$('tfB').value||S.dur);return{a,b,ok:b-a>0.01,all:a<0.01&&b>S.dur-0.02}}
-function selDraw(){const q=range();selEl.hidden=q.all||!q.ok;selEl.style.left=q.a*pxs()+'px';selEl.style.width=(q.b-q.a)*pxs()+'px'}
+function selDraw(){const q=range();selEl.hidden=q.all||!q.ok;selEl.style.left=q.a*pxs()+'px';selEl.style.width=(q.b-q.a)*pxs()+'px';const c=selEl.firstElementChild;if(c&&!selEl.hidden)c.style.marginLeft=Math.min(0,Math.max(-q.a*pxs(),M.clientWidth-q.a*pxs()-c.offsetWidth))+'px'}
 function setRange(a,b){$('tfA').value=+a.toFixed(3);$('tfB').value=+b.toFixed(3);selDraw()}
 const sec=t=>t.toFixed(2).replace('.',',');
 for(const id of['tfA','tfB'])$(id).addEventListener('input',selDraw);
@@ -879,12 +890,57 @@ function pullTo(){if(!pull)return;const r=$('roll'),q=r.getBoundingClientRect(),
   cancelAnimationFrame(pull.raf);if(o&&pull.on){r.scrollLeft+=o*0.35;pull.raf=requestAnimationFrame(pullTo)}
   if(!pull.on&&Math.abs(pull.x-pull.x0)<5)return;pull.on=pulled=true;
   const t=Math.max(0,Math.min(S.dur,sn((Math.max(q.left+GUT,Math.min(q.right,pull.x))-M.getBoundingClientRect().left)/pxs()))),t0=Math.min(S.dur,sn(pull.t)),a=Math.min(t,t0),b=Math.max(t,t0);
-  if(b-a>0.01){setRange(a,b);status(`Ausgewählt: <b>${sec(a)} bis ${sec(b)} s</b>. ⌘C kopiert, ⌘X schneidet aus, die Werkzeuge rechts wirken nur hier.`)}}
+  if(b-a>0.01){setRange(a,b);status(`Ausgewählt: <b>${sec(a)} bis ${sec(b)} s</b>. ⌘C kopiert, ⌘X schneidet aus, die Werkzeuge rechts wirken nur hier. MIDI, WAV oder MP3 über der Fläche lassen sich auf den Schreibtisch ziehen.`)}}
 M.addEventListener('pointerdown',e=>{pulled=false;const el=document.activeElement;if(el&&el!==document.body)el.blur();if(tool!=='view'||e.button>0||e.pointerType==='touch'||scrub)return;
   pull={x:e.clientX,x0:e.clientX,t:Math.max(0,(e.clientX-M.getBoundingClientRect().left)/pxs()),raf:0,on:false}});
 addEventListener('pointermove',e=>{if(pull){pull.x=e.clientX;pullTo()}});
 for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(pull){cancelAnimationFrame(pull.raf);pull=null}});
-M.addEventListener('click',e=>{if(pulled){pulled=false;e.stopImmediatePropagation()}},true);
+M.addEventListener('click',e=>{if(pulled&&!e.target.closest('.aus')){pulled=false;e.stopImmediatePropagation()}},true);
+/* ---------- Auszug: markierte Fläche als MIDI, WAV oder MP3 herausziehen ---------- */
+for(const w of[selEl,$('aus')]){const box=w===selEl?w.appendChild(Object.assign(document.createElement('div'),{className:'aus'})):w;
+  for(const f of['MIDI','WAV','MP3']){const b=document.createElement('button');b.type='button';b.textContent=f;b.dataset.f=f;b.title=`Als ${f} auf den Schreibtisch, in einen Ordner oder ein anderes Programm ziehen. Ein Klick legt die Datei direkt auf den Schreibtisch.`;box.append(b)}}
+const ausCache=new Map();let ausKette=Promise.resolve(),ausZug=null,ausWeg=false,mp3Enc=null;
+const ausMode=()=>listen==='audio'&&audioBuf?'orig':$('hear').value;
+async function ausKlang(q,f){ // Ton des Bereichs, wie er gerade zu hören ist
+  if(listen==='audio'&&rendering)throw new Error('Die Aufnahme wird noch verwandelt, einen Moment noch');
+  const mode=ausMode(),need=matNeed(mode);let mat=null;if(need){if(playing)stop();mat=await matMake(mode);if(!mat)throw new Error('Abgebrochen')}
+  let sr=(audioBuf||srcBuf||{sampleRate:44100}).sampleRate;if(f==='MP3'&&sr!==44100)sr=sr%48000?44100:48000;
+  const n=Math.max(1,Math.round((q.b-q.a)*sr)),len=n/sr,r=Math.min(0.004,len/4),c=new OfflineAudioContext(mode==='orig'?Math.min(2,audioBuf.numberOfChannels):mat?mat.numberOfChannels:1,n,sr),g=c.createGain();
+  if(q.a>0.001){g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(1,r)}else g.gain.setValueAtTime(1,0);g.gain.setValueAtTime(1,len-r);g.gain.linearRampToValueAtTime(0,len);g.connect(c.destination);
+  sound(c,g,mode,0,q.a,mat);return c.startRendering()}
+async function ausMp3(b){
+  mp3Enc=mp3Enc||await WasmMediaEncoder.createEncoder('audio/mpeg',new Uint8Array(await(await fetch('lib/mp3.wasm')).arrayBuffer()));
+  const ch=[...Array(b.numberOfChannels)].map((_,i)=>b.getChannelData(i));let pk=1;for(const d of ch)for(let i=0;i<d.length;i++){const x=Math.abs(d[i]);if(x>pk)pk=x}
+  if(pk>1)for(const d of ch)for(let i=0;i<d.length;i++)d[i]/=pk;
+  mp3Enc.configure({sampleRate:b.sampleRate,channels:ch.length,bitrate:320});const out=[];
+  for(let i=0,k=0;i<b.length;i+=65536){out.push(mp3Enc.encode(ch.map(d=>d.subarray(i,i+65536))).slice());if(!(++k%16))await new Promise(r=>setTimeout(r))}
+  out.push(mp3Enc.finalize().slice());return new Uint8Array(await new Blob(out).arrayBuffer())}
+function auszug(f){ // -> {name,data,path}; einmal Gerechnetes bleibt für den nächsten Griff liegen
+  const q=range();if(!q.ok)return Promise.reject(new Error('Der Bereich ist leer'));const mode=ausMode(),what=mode==='orig'?'all':mode;
+  const key=JSON.stringify([f,q.a,q.b,mode,f==='MIDI'?0:[$('mix').checked,matOn(),rendN,recName,ops],S.name,S.key,$('names').value,S.notes,S.top,S.bot,S.chords,S.dr]);
+  if(ausCache.has(key))return ausCache.get(key);
+  const p=ausKette.then(async()=>{let data;
+    if(f==='MIDI'){const T=(s,e)=>e>q.a+0.01&&s<q.b-0.01,da=what==='all'?S.notes.some(n=>T(n.s,n.s+n.d))||S.dr.some(d=>d.t>=q.a&&d.t<q.b):what==='drums'?S.dr.some(d=>d.t>=q.a&&d.t<q.b):what==='outer'?[...S.top,...S.bot].some(x=>T(x.s,x.e)):S.chords.some(c=>c.root!=null&&T(c.s,c.e));
+      if(!da)throw new Error('In diesem Bereich stehen keine Noten');data=buildMidi({a:q.a,b:q.b,what})}
+    else{const b=await ausKlang(q,f);data=f==='WAV'?Klang.wav(b):await ausMp3(b)}
+    const name=fname((f!=='MIDI'&&mode!=='orig'?' Noten':'')+(q.all?'':` ${sec(q.a)} bis ${sec(q.b)} s`)+{MIDI:'.mid',WAV:'.wav',MP3:'.mp3'}[f]);
+    return{name,data,path:window.zrOut?await window.zrOut.stage(name,data):null}});
+  ausKette=p.catch(()=>{});ausCache.set(key,p);p.catch(()=>ausCache.delete(key));while(ausCache.size>4)ausCache.delete(ausCache.keys().next().value);return p}
+const ausFehler=e=>status(esc(e&&e.message||e)+'.');
+async function ausSchreibtisch(f){try{status(`${f} wird vorbereitet …`);const x=await auszug(f);if(!window.zrOut){await save(x.name,x.data);return}
+  const n=await window.zrOut.desk(x.path);status(`<b>${esc(n)}</b> liegt auf dem Schreibtisch.`)}catch(e){ausFehler(e)}}
+async function ausZiehen(z){try{status(`${z.f} wird vorbereitet, Maustaste gedrückt halten …`);const x=await auszug(z.f);
+  if(ausZug!==z){status(`<b>${esc(x.name)}</b> ist jetzt fertig. Zieh noch einmal, dann kommt die Datei sofort mit.`);return}
+  status(`<b>${esc(x.name)}</b>: an der Zielstelle loslassen.`);window.zrRaus=true;let ok=false;try{ok=await window.zrOut.drag(x.path)}finally{ausZug=null;setTimeout(()=>{window.zrRaus=false},300)}
+  status(ok?`<b>${esc(x.name)}</b> ist abgelegt.`:'Nicht abgelegt. Zieh die Datei auf den Schreibtisch, in einen Ordner oder ein anderes Programm.')}catch(e){ausFehler(e)}}
+for(const b of [...selEl.querySelectorAll('button'),...$('aus').querySelectorAll('button')]){const f=b.dataset.f;let vor=0;
+  b.addEventListener('pointerenter',()=>{const q=range();vor=setTimeout(()=>{if(q.ok&&!ausZug&&!playing&&!prep&&!rendering&&(f==='MIDI'||q.b-q.a<120&&!matNeed(ausMode())))auszug(f).catch(()=>{})},150)});
+  b.addEventListener('pointerleave',()=>clearTimeout(vor));b.addEventListener('dragstart',e=>e.preventDefault());
+  b.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.button>0)return;ausWeg=false;ausZug={f,x:e.clientX,y:e.clientY,on:false}});
+  b.addEventListener('click',e=>{e.stopPropagation();if(ausWeg){ausWeg=false;return}ausSchreibtisch(f)})}
+addEventListener('pointermove',e=>{const z=ausZug;if(!z||z.on||Math.hypot(e.clientX-z.x,e.clientY-z.y)<5)return;z.on=ausWeg=true;if(window.zrOut)ausZiehen(z)});
+for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{ausZug=null});
+selDraw();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 

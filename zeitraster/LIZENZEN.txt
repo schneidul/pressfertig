@@ -4,6 +4,9 @@ Zeitraster verwendet:
    Wortlaut der Apache-Lizenz 2.0: Datei Apache-2.0.txt
 3) @tonejs/midi (https://github.com/Tonejs/Midi), Copyright Yotam Mann, MIT-Lizenz
 4) Schrift Archivo, Copyright The Archivo Project Authors, SIL Open Font License 1.1
+5) wasm-media-encoders (https://github.com/arseneyr/wasm-media-encoders), MIT-Lizenz
+6) LAME MP3 Encoder (https://lame.sourceforge.io), in web/lib/mp3.wasm enthalten, unter der GNU LGPL.
+   Die Datei mp3.wasm kann durch eine eigene Fassung ersetzt werden.
 
 Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) Archivo-Italic[wdth,wght].ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
 

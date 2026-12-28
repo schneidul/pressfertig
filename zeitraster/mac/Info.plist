@@ -12,5 +12,6 @@
 <key>CFBundleDevelopmentRegion</key><string>de</string>
 <key>LSMinimumSystemVersion</key><string>12.0</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+<key>NSDesktopFolderUsageDescription</key><string>Zeitraster legt Auszüge (MIDI, WAV, MP3) auf den Schreibtisch.</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
