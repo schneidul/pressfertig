@@ -45,7 +45,7 @@
     return new File([b.buffer], 'Test.wav');
   }
   window.zeitrasterTest = async () => {
-    const log = [], ok = (c, t) => { log.push((c ? 'ok   ' : 'FEHLER ') + t); if (!c) log.bad = true; };
+    const log = [], ok = (c, t) => { log.push((c ? 'ok   ' : 'FEHLER ') + t); if (testDir) call({ cmd: 'log', text: log[log.length - 1] }); if (!c) log.bad = true; };
     try {
       $('demo').click(); await wait(300);
       ok(/C-Dur/.test(facts()), 'Beispiel: Tonart C-Dur');

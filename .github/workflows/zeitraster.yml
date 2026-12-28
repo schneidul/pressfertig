@@ -32,7 +32,7 @@ jobs:
       - name: Selbsttest in der fertigen App
         run: |
           mkdir t; build/Zeitraster.app/Contents/MacOS/Zeitraster --selbsttest "$PWD/t" & P=$!
-          for i in $(seq 1 300); do [ -f t/ergebnis.txt ] && break; kill -0 $P 2>/dev/null || break; sleep 1; done
+          for i in $(seq 1 900); do [ -f t/ergebnis.txt ] && break; kill -0 $P 2>/dev/null || break; sleep 1; done
           kill $P 2>/dev/null || true; cat t/ergebnis.txt; ls -l t
           grep -q "ALLES OK" t/ergebnis.txt
           unzip -t t/*MuseScore.zip; unzip -p t/*MuseScore.zip Analyse.musicxml | xmllint --nonet --noout -

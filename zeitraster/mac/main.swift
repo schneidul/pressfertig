@@ -102,6 +102,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             guard testDir != nil else { reply(nil, "Nur im Selbsttest"); return }
             switch o["item"] as? String { case "copy": copyPart(nil); case "cut": cutPart(nil); default: pastePart(nil) }
             reply(true, nil)
+        case "log":
+            if testDir != nil { print(o["text"] as? String ?? ""); fflush(stdout) }
+            reply(true, nil)
         case "finish":
             guard let t = testDir else { reply(nil, "Nur im Selbsttest"); return }
             let s = o["text"] as? String ?? ""
