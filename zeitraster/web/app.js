@@ -124,12 +124,17 @@
       if (testDir) {
         for (const id of ['sProj', 'sMidi', 'sCsv', 'sSvg']) { $('status').textContent = ''; $(id).click(); await until(() => stat(), 20, id); ok(/gespeichert/.test(stat()), stat()); }
         await call({ cmd: 'snapshot', path: testDir + '/bild.png' });
+        if (window.zrZieh) { // ein zweites Programm bewegt die echte Maus vom Knopf auf den Schreibtisch
+          $('tfAll').click(); await call({ cmd: 'klein' }); await wait(1500); const b = $('aus').querySelector('[data-f=WAV]'); b.scrollIntoView({ block: 'center' }); await wait(500); const r = b.getBoundingClientRect(); $('status').textContent = '';
+          await call({ cmd: 'pos', x: r.left + r.width / 2, y: r.top + r.height / 2 }); for (let i = 0; i < 200 && !/abgelegt/.test(stat()); i++) await wait(200);
+          const t = 'Echte Maus: ' + stat(); await call({ cmd: 'log', text: t }); log.push(t);
+        }
       }
     } catch (e) { ok(false, String(e && e.message || e)); }
     log.push(log.bad ? 'FEHLGESCHLAGEN' : 'ALLES OK'); return log.join('\n') + '\n';
   };
   addEventListener('load', async () => {
     const r = await call({ cmd: 'ready' });
-    if (r && r.selftest) { testDir = r.selftest; await wait(1000); await call({ cmd: 'finish', text: await window.zeitrasterTest() }); }
+    if (r && r.selftest) { testDir = r.selftest; window.zrCpu = !!r.cpu; window.zrZieh = !!r.zieh; /* Prüfrechner ohne Grafikkarte */ await wait(1000); await call({ cmd: 'finish', text: await window.zeitrasterTest() }); }
   });
 })();

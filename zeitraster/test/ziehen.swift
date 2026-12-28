@@ -1,9 +1,5 @@
 import Cocoa
-// Prüft das Herausziehen mit echter Maus: App muss laufen. Zieht "Auszug > MIDI" auf den Schreibtisch.
-let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
-guard let w = list.first(where: { ($0[kCGWindowOwnerName as String] as? String) == "Zeitraster" && ($0[kCGWindowLayer as String] as? Int) == 0 }),
-      let r = CGRect(dictionaryRepresentation: w[kCGWindowBounds as String] as! CFDictionary) else { print("kein Fenster"); exit(1) }
-let screen = CGDisplayBounds(CGMainDisplayID()); print("Fenster", r, "Bildschirm", screen)
+// Prüft das Herausziehen mit echter Maus: von x y nach x y (Bildschirmpunkte).
 func post(_ t: CGEventType, _ p: CGPoint) { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(40000) }
 func go(_ a: CGPoint, _ b: CGPoint, _ hold: UInt32) {
     post(.mouseMoved, a); usleep(400000); post(.leftMouseDown, a)
@@ -13,5 +9,4 @@ func go(_ a: CGPoint, _ b: CGPoint, _ hold: UInt32) {
     usleep(800000); post(.leftMouseUp, b); usleep(1500000)
 }
 let a = CommandLine.arguments
-let from = CGPoint(x: r.minX + CGFloat(Double(a[1])!), y: r.minY + CGFloat(Double(a[2])!))
-go(from, CGPoint(x: CGFloat(Double(a[3])!), y: CGFloat(Double(a[4])!)), 1500000)
+go(CGPoint(x: Double(a[1])!, y: Double(a[2])!), CGPoint(x: Double(a[3])!, y: Double(a[4])!), 2000000)

@@ -59,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         switch cmd {
         case "ready":
             var r: [String: Any] = [:]
-            if let t = testDir { r["selftest"] = t }
+            if let t = testDir { r["selftest"] = t; r["cpu"] = ProcessInfo.processInfo.environment["ZR_CPU"] == "1"; r["zieh"] = ProcessInfo.processInfo.environment["ZR_ZIEH"] == "1" }
             reply(r, nil)
         case "save":
             guard let d = Data(base64Encoded: o["data"] as? String ?? "") else { reply(nil, "Daten beschädigt"); return }
@@ -102,6 +102,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             guard testDir != nil else { reply(nil, "Nur im Selbsttest"); return }
             switch o["item"] as? String { case "copy": copyPart(nil); case "cut": cutPart(nil); default: pastePart(nil) }
             reply(true, nil)
+        case "klein":
+            guard testDir != nil, let s = NSScreen.main?.visibleFrame else { reply(nil, "Nur im Selbsttest"); return }
+            window.setFrame(NSRect(x: s.minX, y: s.maxY - 600, width: 760, height: 600), display: true); reply(true, nil)
+        case "pos":
+            guard let t = testDir, let x = o["x"] as? Double, let y = o["y"] as? Double, let h = NSScreen.screens.first?.frame.height else { reply(nil, "Nur im Selbsttest"); return }
+            let p = window.convertPoint(toScreen: web.convert(NSPoint(x: x, y: web.isFlipped ? y : web.bounds.height - y), to: nil))
+            try? "\(p.x) \(h - p.y)".write(toFile: t + "/pos.txt", atomically: true, encoding: .utf8); reply(true, nil)
         case "log":
             if testDir != nil { print(o["text"] as? String ?? ""); fflush(stdout) }
             reply(true, nil)

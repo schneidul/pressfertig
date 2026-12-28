@@ -494,7 +494,7 @@ async function recog(dec,name){
   status(`Tonhöhen-Erkennung wird geladen (einmalig, ca. 2&nbsp;MB) …`);
   if(!bpMod)bpMod=await import(new URL('lib/basic-pitch.js',location.href).href);
   const {BasicPitch,outputToNotesPoly,addPitchBendsToNoteEvents,noteFramesToTime}=bpMod;
-  const {tf}=bpMod;const mj=await (await fetch(new URL('model/model.json',location.href))).json();
+  const {tf}=bpMod;if(window.zrCpu)await tf.setBackend('cpu');const mj=await (await fetch(new URL('model/model.json',location.href))).json();
   const b64=await (await fetch(new URL('model/weights.txt',location.href))).text(),bin=atob(b64.trim()),wb=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)wb[i]=bin.charCodeAt(i);
   const bp=new BasicPitch(tf.loadGraphModel(tf.io.fromMemory({modelTopology:mj.modelTopology,weightSpecs:mj.weightsManifest[0].weights,weightData:wb.buffer,format:mj.format,generatedBy:mj.generatedBy,convertedBy:mj.convertedBy,signature:mj.signature})));
   const fr=[],on=[],co=[];

@@ -31,21 +31,16 @@ jobs:
           codesign --force --sign - $APP; codesign --verify --strict --verbose $APP
       - name: Selbsttest in der fertigen App
         run: |
-          mkdir t; build/Zeitraster.app/Contents/MacOS/Zeitraster --selbsttest "$PWD/t" & P=$!
+          [ "$(uname -m)" = x86_64 ] && export ZR_CPU=1
+          mkdir t; swiftc -o ziehen test/ziehen.swift; export ZR_ZIEH=1; ls ~/Desktop > v.txt
+          ( for i in $(seq 1 900); do [ -f t/pos.txt ] && break; sleep 1; done; sleep 1; screencapture -x t/vorher.png; ./ziehen $(cat t/pos.txt) 900 560 || true; screencapture -x t/nachher.png ) &
+          build/Zeitraster.app/Contents/MacOS/Zeitraster --selbsttest "$PWD/t" & P=$!
           for i in $(seq 1 900); do [ -f t/ergebnis.txt ] && break; kill -0 $P 2>/dev/null || break; sleep 1; done
           kill $P 2>/dev/null || true; cat t/ergebnis.txt; ls -l t
           grep -q "ALLES OK" t/ergebnis.txt
+          ls ~/Desktop > n.txt; if diff v.txt n.txt; then echo "::warning::Ziehen kam nicht an"; cat t/pos.txt; for b in vorher nachher; do sips -Z 900 -s format jpeg -s formatOptions 40 t/$b.png --out $b.jpg >/dev/null; echo "BILD $b $(base64 -i $b.jpg | tr -d '\n')"; done; else echo "Ziehen auf den Schreibtisch klappt"; fi
           unzip -t t/*MuseScore.zip; unzip -p t/*MuseScore.zip Analyse.musicxml | xmllint --nonet --noout -
           sips -Z 1400 t/bild.png --out Vorschau.png
-      - name: Echtes Ziehen mit der Maus (nur Hinweis, blockiert nicht)
-        continue-on-error: true
-        run: |
-          swiftc -o ziehen test/ziehen.swift
-          defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false || true
-          open build/Zeitraster.app; sleep 8; screencapture -x t/vorher.png
-          ls ~/Desktop > t/v.txt; ./ziehen ${ZIEH:-959 247 1500 900}; screencapture -x t/nachher.png
-          ls ~/Desktop > t/n.txt; pkill -x Zeitraster || true
-          diff t/v.txt t/n.txt && { echo "::warning::Ziehen kam nicht an"; exit 1; } || echo "Ziehen auf den Schreibtisch klappt"
       - name: Bilder und App ablegen
         if: always()
         uses: actions/upload-artifact@v4
